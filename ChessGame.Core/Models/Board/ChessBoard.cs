@@ -134,6 +134,8 @@ public class ChessBoard : IBoardState
             placedPiece = new Queen(piece.Color, move.To);
         }
 
+        placedPiece.Position = move.To;
+        placedPiece.HasMoved = true;
         this[move.To] = placedPiece;
 
         if (piece is King && Math.Abs(move.To.Col - move.From.Col) == 2)
@@ -146,7 +148,10 @@ public class ChessBoard : IBoardState
             if (rook != null)
             {
                 this[move.From.Row, rookOldCol] = null;
-                this[move.From.Row, rookNewCol] = new Rook(rook.Color, new Position(move.From.Row, rookNewCol));
+                Position rookTarget = new Position(move.From.Row, rookNewCol);
+                rook.Position = rookTarget;
+                rook.HasMoved = true;
+                this[rookTarget] = rook;
             }
         }
 
@@ -270,7 +275,9 @@ public class ChessBoard : IBoardState
                 Piece? piece = _cells[r, c];
                 if (piece != null)
                 {
-                    copy._cells[r, c] = piece.Clone();
+                    Piece clonedPiece = piece.Clone();
+                    clonedPiece.HasMoved = piece.HasMoved;
+                    copy._cells[r, c] = clonedPiece;
                 }
             }
         }
