@@ -9,14 +9,6 @@ using ChessGame.Core.Models.Pieces;
 
 namespace ChessGame.Core.Rules;
 
-public enum GameStatus
-{
-    InProgress, //Все норм
-    Check,   // Шах
-    Checkmate, // Мат
-    Stalemate, // Пат 
-    Draw  // Ничья 
-}
 
 public class RuleEngine
 {
