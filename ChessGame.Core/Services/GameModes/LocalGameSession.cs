@@ -12,10 +12,14 @@ public class LocalGameSession : IGameSession
 {
     private readonly RuleEngine _ruleEngine = new RuleEngine();
     private readonly List<Move> _moveHistory = new List<Move>();
+    private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+    private bool _disposed;
 
     public ChessBoard Board { get; private set; }
     public GameStatus Status { get; private set; }
     public IReadOnlyList<Move> MoveHistory => _moveHistory;
+    public Move? LastMove { get; private set; }
+    public bool LastMoveWasCapture { get; private set; }
 
     public PieceColor? LocalPlayerColor => null;
     public bool IsMyTurn => true;
@@ -32,14 +36,25 @@ public class LocalGameSession : IGameSession
     public void StartNewGame(PieceColor upwardColor = PieceColor.White)
     {
         _moveHistory.Clear();
+        LastMove = null;
+        LastMoveWasCapture = false;
         Board.SetupStandardPosition(upwardColor);
         Status = _ruleEngine.GetGameStatus(Board);
     }
 
-    public Task StartAsync(CancellationToken cancellationToken = default)
+    public async Task StartAsync(CancellationToken cancellationToken = default)
     {
-        StartNewGame(Board.UpwardColor);
-        return Task.CompletedTask;
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            await Task.Run(() => StartNewGame(Board.UpwardColor), cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public List<Position> GetLegalMovesForSquare(Position from)
@@ -50,6 +65,22 @@ public class LocalGameSession : IGameSession
         }
 
         return _ruleEngine.GetLegalMoves(Board, from);
+    }
+
+    public async Task<IReadOnlyList<Position>> GetLegalMovesAsync(Position from, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            return await Task.Run(() => (IReadOnlyList<Position>)GetLegalMovesForSquare(from), cancellationToken)
+                .ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
     }
 
     public bool TryMakeMove(Move move)
@@ -76,7 +107,9 @@ public class LocalGameSession : IGameSession
             return false;
         }
 
+        LastMoveWasCapture = Board.WillBeCapture(move);
         Board.ApplyMove(move);
+        LastMove = move;
         _moveHistory.Add(move);
         Status = _ruleEngine.GetGameStatus(Board);
         MoveReceived?.Invoke(this, move);
@@ -84,14 +117,56 @@ public class LocalGameSession : IGameSession
         return true;
     }
 
-    public Task<bool> TryMakeMoveAsync(Move move, CancellationToken cancellationToken = default)
+    public async Task<bool> TryMakeMoveAsync(Move move, CancellationToken cancellationToken = default)
     {
-        bool result = TryMakeMove(move);
-        return Task.FromResult(result);
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        bool moved = false;
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            moved = await Task.Run(() =>
+            {
+                if (Status == GameStatus.Checkmate || Status == GameStatus.Stalemate || Status == GameStatus.Draw)
+                {
+                    return false;
+                }
+
+                List<Position> legalTargets = _ruleEngine.GetLegalMoves(Board, move.From);
+                if (!legalTargets.Contains(move.To))
+                {
+                    return false;
+                }
+
+                LastMoveWasCapture = Board.WillBeCapture(move);
+                Board.ApplyMove(move);
+                LastMove = move;
+                _moveHistory.Add(move);
+                Status = _ruleEngine.GetGameStatus(Board);
+                return true;
+            }, cancellationToken).ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+
+        if (moved)
+        {
+            MoveReceived?.Invoke(this, move);
+        }
+
+        return moved;
     }
 
     public void Dispose()
     {
-        ConnectionClosed?.Invoke(this, "Local session disposed");
+        if (_disposed)
+        {
+            return;
+        }
+
+        _disposed = true;
+        _gate.Dispose();
     }
 }
