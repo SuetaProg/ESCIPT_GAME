@@ -1,13 +1,16 @@
-﻿using System.Collections.ObjectModel;
-using System.Reactive;
-using System.Reactive.Concurrency;
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using ChessGame.Core.Models;
 using ChessGame.Core.Models.Pieces;
 using ChessGame.Core.Services.Audio;
 using ChessGame.Core.Services.GameModes;
 using ReactiveUI;
+using System.Collections.ObjectModel;
+using System.Reactive;
+using System.Reactive.Concurrency;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Runtime.Intrinsics.Arm;
+using System.Text;
+using System.Text.Unicode;
 
 namespace ChessGame.App.ViewModels;
 
@@ -67,7 +70,7 @@ public sealed class GameViewModel : ViewModelBase
             .DisposeWith(Disposables);
 
         _activeColorText = this.WhenAnyValue(x => x.ActiveColor)
-            .Select(c => c == PieceColor.White ? "РҐРѕРґ Р±РµР»С‹С…" : "РҐРѕРґ С‡С‘СЂРЅС‹С…")
+            .Select(c => c == PieceColor.White ? "Ход белых" : "Ход чёрных")
             .ToProperty(this, x => x.ActiveColorText, scheduler: _mainScheduler)
             .DisposeWith(Disposables);
 
@@ -98,7 +101,7 @@ public sealed class GameViewModel : ViewModelBase
                 if (_session.LocalPlayerColor is null)
                     return t.Item3;
 
-                return t.Item2 ? $"Р’Р°С€ С…РѕРґ ({t.Item3.ToLowerInvariant()})" : "РћР¶РёРґР°РЅРёРµ С…РѕРґР° СЃРѕРїРµСЂРЅРёРєР°...";
+                return t.Item2 ? $"Ваш ход ({t.Item3.ToLowerInvariant()})" : "Ожидание хода соперника...";
             })
             .ToProperty(this, x => x.TurnIndicatorText, scheduler: _mainScheduler)
             .DisposeWith(Disposables);
@@ -112,14 +115,14 @@ public sealed class GameViewModel : ViewModelBase
             .Select(t =>
             {
                 if (t.Item2)
-                    return "РЎРІСЏР·СЊ СЃ СЃРѕРїРµСЂРЅРёРєРѕРј РїСЂРµСЂРІР°РЅР°";
+                    return "Связь с соперником прервана";
 
                 return t.Item1 switch
                 {
-                    GameStatus.Check => $"РЁР°С…! {t.Item4}",
+                    GameStatus.Check => $"Шах! {t.Item4}",
                     GameStatus.Checkmate => t.Item5,
-                    GameStatus.Stalemate => "РќРёС‡СЊСЏ вЂ” РїР°С‚",
-                    GameStatus.Draw => "РќРёС‡СЊСЏ",
+                    GameStatus.Stalemate => "Ничья — пат",
+                    GameStatus.Draw => "Ничья",
                     _ => t.Item3
                 };
             })
@@ -142,7 +145,7 @@ public sealed class GameViewModel : ViewModelBase
             {
                 IsBusy = false;
                 _audioService.PlayInvalidClick();
-                FeedbackMessage = $"РћС€РёР±РєР°: {ex.Message}";
+                FeedbackMessage = $"Ошибка: {ex.Message}";
             })
             .DisposeWith(Disposables);
 
@@ -292,7 +295,7 @@ public sealed class GameViewModel : ViewModelBase
             ClearSelection();
             MoveHistory.Clear();
             SyncBoardFromSession();
-            FeedbackMessage = "РќРѕРІР°СЏ РїР°СЂС‚РёСЏ РЅР°С‡Р°Р»Р°СЃСЊ. РҐРѕРґ Р±РµР»С‹С….";
+            FeedbackMessage = "Новая партия началась. Ход белых.";
         }
         finally
         {
@@ -309,15 +312,15 @@ public sealed class GameViewModel : ViewModelBase
         {
             _audioService.PlayInvalidClick();
             FeedbackMessage = IsConnectionLost
-                ? "РЎРѕРµРґРёРЅРµРЅРёРµ СЃ СЃРѕРїРµСЂРЅРёРєРѕРј Р·Р°РєСЂС‹С‚Рѕ."
-                : "РџР°СЂС‚РёСЏ СѓР¶Рµ Р·Р°РІРµСЂС€РµРЅР°. РќР°С‡РЅРёС‚Рµ РЅРѕРІСѓСЋ РёРіСЂСѓ РёР»Рё РІРµСЂРЅРёС‚РµСЃСЊ РІ РјРµРЅСЋ.";
+                ? "Соединение с соперником закрыто."
+                : "Партия уже завершена. Начните новую игру или вернитесь в меню.";
             return;
         }
 
         if (!IsMyTurn)
         {
             _audioService.PlayInvalidClick();
-            FeedbackMessage = "РЎРµР№С‡Р°СЃ С…РѕРґ СЃРѕРїРµСЂРЅРёРєР°. РџРѕРґРѕР¶РґРёС‚Рµ.";
+            FeedbackMessage = "Сейчас ход соперника. Подождите.";
             return;
         }
 
@@ -358,7 +361,7 @@ public sealed class GameViewModel : ViewModelBase
             {
                 _audioService.PlayInvalidClick();
                 ClearSelection();
-                FeedbackMessage = "РҐРѕРґ РѕС‚РєР»РѕРЅС‘РЅ РїСЂР°РІРёР»Р°РјРё РёРіСЂС‹.";
+                FeedbackMessage = "Ход отклонён правилами игры.";
             }
 
             return;
@@ -374,7 +377,7 @@ public sealed class GameViewModel : ViewModelBase
 
         _audioService.PlayInvalidClick();
         ClearSelection();
-        FeedbackMessage = "РќРµРґРѕРїСѓСЃС‚РёРјС‹Р№ С…РѕРґ РґР»СЏ РІС‹Р±СЂР°РЅРЅРѕР№ С„РёРіСѓСЂС‹.";
+        FeedbackMessage = "Недопустимый ход для выбранной фигуры.";
     }
 
     private async Task TrySelectPieceAsync(Position pos)
@@ -383,14 +386,14 @@ public sealed class GameViewModel : ViewModelBase
         if (piece is null)
         {
             _audioService.PlayInvalidClick();
-            FeedbackMessage = "РџСѓСЃС‚Р°СЏ РєР»РµС‚РєР°. Р’С‹Р±РµСЂРёС‚Рµ С„РёРіСѓСЂСѓ.";
+            FeedbackMessage = "Пустая клетка. Выберите фигуру.";
             return;
         }
 
         if (piece.Color != _session.Board.ActiveColor)
         {
             _audioService.PlayInvalidClick();
-            FeedbackMessage = $"РЎРµР№С‡Р°СЃ {_activeColorText.Value.ToLowerInvariant()}. Р’С‹Р±РµСЂРёС‚Рµ СЃРІРѕСЋ С„РёРіСѓСЂСѓ.";
+            FeedbackMessage = $"Сейчас {_activeColorText.Value.ToLowerInvariant()}. Выберите свою фигуру.";
             return;
         }
 
@@ -408,7 +411,7 @@ public sealed class GameViewModel : ViewModelBase
         if (legalMoves.Count == 0)
         {
             _audioService.PlayInvalidClick();
-            FeedbackMessage = "РЈ РІС‹Р±СЂР°РЅРЅРѕР№ С„РёРіСѓСЂС‹ РЅРµС‚ РґРѕРїСѓСЃС‚РёРјС‹С… С…РѕРґРѕРІ.";
+            FeedbackMessage = "У выбранной фигуры нет допустимых ходов.";
             return;
         }
 
@@ -424,7 +427,7 @@ public sealed class GameViewModel : ViewModelBase
             targetCell.IsLegalMoveTarget = !isCapture;
         }
 
-        FeedbackMessage = $"Р’С‹Р±СЂР°РЅР° С„РёРіСѓСЂР° РЅР° {pos.ToAlgebraic()} (С…РѕРґРѕРІ: {legalMoves.Count}).";
+        FeedbackMessage = $"Выбрана фигура на {pos.ToAlgebraic()} (ходов: {legalMoves.Count}).";
     }
 
     private void ClearSelection()
@@ -445,8 +448,8 @@ public sealed class GameViewModel : ViewModelBase
 
         PieceColor moverColor = ActiveColor.Opponent();
         int fullMoveNumber = (_session.MoveHistory.Count + 1) / 2;
-        string colorLabel = moverColor == PieceColor.White ? "Р‘РµР»С‹Рµ" : "Р§С‘СЂРЅС‹Рµ";
-        string separator = _session.LastMoveWasCapture ? "Г—" : "в†’";
+        string colorLabel = moverColor == PieceColor.White ? "Белые" : "Чёрные";
+        string separator = _session.LastMoveWasCapture ? "×" : "→";
         string suffix = Status switch
         {
             GameStatus.Checkmate => "#",
@@ -464,7 +467,7 @@ public sealed class GameViewModel : ViewModelBase
         else if (Status == GameStatus.Check)
         {
             _audioService.PlayCheck();
-            FeedbackMessage = $"РЁР°С…! {ActiveColorText}.";
+            FeedbackMessage = $"Шах! {ActiveColorText}.";
         }
         else if (_session.LastMoveWasCapture)
         {
@@ -485,7 +488,7 @@ public sealed class GameViewModel : ViewModelBase
         ClearSelection();
         _audioService.PlayGameOver();
         FeedbackMessage = string.IsNullOrWhiteSpace(reason)
-            ? "РЎРѕРµРґРёРЅРµРЅРёРµ СЃ СЃРѕРїРµСЂРЅРёРєРѕРј РїСЂРµСЂРІР°РЅРѕ."
+            ? "Соединение с соперником прервано."
             : reason;
     }
 
@@ -518,9 +521,9 @@ public sealed class GameViewModel : ViewModelBase
 
     private static string GetPlayerRoleText(PieceColor? localPlayerColor) => localPlayerColor switch
     {
-        PieceColor.White => "Р’С‹ РёРіСЂР°РµС‚Рµ Р±РµР»С‹РјРё",
-        PieceColor.Black => "Р’С‹ РёРіСЂР°РµС‚Рµ С‡С‘СЂРЅС‹РјРё",
-        _ => "Р›РѕРєР°Р»СЊРЅР°СЏ РёРіСЂР° (1 РЅР° 1)"
+        PieceColor.White => "Вы играете белыми",
+        PieceColor.Black => "Вы играете чёрными",
+        _ => "Локальная игра (1 на 1)"
     };
 
     private static string BuildResultTitle(
@@ -530,23 +533,23 @@ public sealed class GameViewModel : ViewModelBase
         PieceColor? localPlayerColor)
     {
         if (isConnectionLost)
-            return "РЎРѕРµРґРёРЅРµРЅРёРµ РїРѕС‚РµСЂСЏРЅРѕ";
+            return "Соединение потеряно";
 
         if (status == GameStatus.Checkmate)
         {
             PieceColor winner = activeColor.Opponent();
             if (localPlayerColor.HasValue)
             {
-                return winner == localPlayerColor.Value ? "Р’С‹ РїРѕР±РµРґРёР»Рё!" : "Р’С‹ РїСЂРѕРёРіСЂР°Р»Рё";
+                return winner == localPlayerColor.Value ? "Вы победили!" : "Вы проиграли";
             }
 
-            return winner == PieceColor.White ? "РџРѕР±РµРґР° Р±РµР»С‹С…!" : "РџРѕР±РµРґР° С‡С‘СЂРЅС‹С…!";
+            return winner == PieceColor.White ? "Победа белых!" : "Победа чёрных!";
         }
 
         return status switch
         {
-            GameStatus.Stalemate => "РќРёС‡СЊСЏ (РїР°С‚)",
-            GameStatus.Draw => "РќРёС‡СЊСЏ",
+            GameStatus.Stalemate => "Ничья (пат)",
+            GameStatus.Draw => "Ничья",
             _ => string.Empty
         };
     }
@@ -560,17 +563,17 @@ public sealed class GameViewModel : ViewModelBase
         if (isConnectionLost)
         {
             return string.IsNullOrWhiteSpace(connectionClosedReason)
-                ? "РЎРµС‚РµРІР°СЏ СЃРµСЃСЃРёСЏ Р±С‹Р»Р° Р·Р°РєСЂС‹С‚Р°."
+                ? "Сетевая сессия была закрыта."
                 : connectionClosedReason;
         }
 
         return status switch
         {
             GameStatus.Checkmate => activeColor == PieceColor.White
-                ? "Р§С‘СЂРЅС‹Рµ РїРѕСЃС‚Р°РІРёР»Рё РјР°С‚ Р±РµР»РѕРјСѓ РєРѕСЂРѕР»СЋ."
-                : "Р‘РµР»С‹Рµ РїРѕСЃС‚Р°РІРёР»Рё РјР°С‚ С‡С‘СЂРЅРѕРјСѓ РєРѕСЂРѕР»СЋ.",
-            GameStatus.Stalemate => "РЈ Р°РєС‚РёРІРЅРѕРіРѕ РёРіСЂРѕРєР° РЅРµ РѕСЃС‚Р°Р»РѕСЃСЊ РґРѕРїСѓСЃС‚РёРјС‹С… С…РѕРґРѕРІ, РЅРѕ РєРѕСЂРѕР»СЊ РЅРµ РїРѕРґ С€Р°С…РѕРј.",
-            GameStatus.Draw => "РџР°СЂС‚РёСЏ Р·Р°РІРµСЂС€РµРЅР° РІРЅРёС‡СЊСЋ (РїСЂР°РІРёР»Рѕ 50 С…РѕРґРѕРІ РёР»Рё РЅРµРґРѕСЃС‚Р°С‚РѕС‡РЅРѕ С„РёРіСѓСЂ РґР»СЏ РјР°С‚Р°).",
+                ? "Чёрные поставили мат белому королю."
+                : "Белые поставили мат чёрному королю.",
+            GameStatus.Stalemate => "У активного игрока не осталось допустимых ходов, но король не под шахом.",
+            GameStatus.Draw => "Партия завершена вничью (правило 50 ходов или недостаточно фигур для мата).",
             _ => string.Empty
         };
     }
@@ -583,6 +586,4 @@ public sealed class GameViewModel : ViewModelBase
             _session.Dispose();
         }
     }
-
 }
-

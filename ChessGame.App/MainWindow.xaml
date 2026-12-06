@@ -6,14 +6,9 @@
         xmlns:local="clr-namespace:ChessGame.App"
         xmlns:vm="clr-namespace:ChessGame.App.ViewModels"
         xmlns:views="clr-namespace:ChessGame.App.Views"
-        xmlns:conv="clr-namespace:ChessGame.App.Converters"
         mc:Ignorable="d"
         Title="{Binding WindowTitle}" Height="650" Width="950">
     <Window.Resources>
-        <conv:BoolToInverseConverter x:Key="BoolToInverseConverter"/>
-        <conv:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter"/>
-        <conv:BoolToLightSquareConverter x:Key="BoolToLightSquareConverter"/>
-
         <DataTemplate DataType="{x:Type vm:LobbyViewModel}">
             <views:LobbyView/>
         </DataTemplate>

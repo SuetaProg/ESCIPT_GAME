@@ -17,7 +17,30 @@
             <TextBlock Text="{Binding TurnIndicatorText}" FontSize="16" FontWeight="Bold"
                        Margin="0,0,0,10" TextWrapping="Wrap"/>
             <TextBlock Text="{Binding GameStatusBanner}" FontSize="14"
-                       Margin="0,0,0,10" Foreground="DarkRed" TextWrapping="Wrap"/>
+                       Margin="0,0,0,10" Foreground="DarkRed" TextWrapping="Wrap">
+                <TextBlock.Style>
+                    <Style TargetType="TextBlock">
+                        <Setter Property="Visibility" Value="Collapsed"/>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding Status}" Value="Check">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Checkmate">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Stalemate">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding Status}" Value="Draw">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsConnectionLost}" Value="True">
+                                <Setter Property="Visibility" Value="Visible"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </TextBlock.Style>
+            </TextBlock>
             <TextBlock Text="История ходов:" FontWeight="SemiBold" Margin="0,0,0,5"/>
             <ListBox ItemsSource="{Binding MoveHistory}" MaxHeight="300"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"/>
