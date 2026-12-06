@@ -66,7 +66,8 @@ public class ChessBoard : IBoardState
             }
         }
 
-        UpwardColor = upwardColor;
+        // Модель всегда хранит доску в канонической ориентации (белые снизу на строках 6-7).
+        UpwardColor = PieceColor.White;
         ActiveColor = PieceColor.White;
         WhiteCanCastleShort = true;
         WhiteCanCastleLong = true;
@@ -76,27 +77,20 @@ public class ChessBoard : IBoardState
         HalfMoveClock = 0;
         FullMoveNumber = 1;
 
-        PieceColor bottomColor = upwardColor;
-        PieceColor topColor = upwardColor == PieceColor.White ? PieceColor.Black : PieceColor.White;
+        SetupMainRow(0, PieceColor.Black);
+        SetupPawnsRow(1, PieceColor.Black);
 
-        SetupMainRow(7, bottomColor);
-        SetupPawnsRow(6, bottomColor);
-
-        SetupMainRow(0, topColor);
-        SetupPawnsRow(1, topColor);
+        SetupPawnsRow(6, PieceColor.White);
+        SetupMainRow(7, PieceColor.White);
     }
 
     private void SetupMainRow(int row, PieceColor color)
     {
-        bool flipped = UpwardColor == PieceColor.Black;
-        int queenCol = flipped ? 4 : 3;
-        int kingCol = flipped ? 3 : 4;
-
         _cells[row, 0] = new Rook(color, new Position(row, 0));
         _cells[row, 1] = new Knight(color, new Position(row, 1));
         _cells[row, 2] = new Bishop(color, new Position(row, 2));
-        _cells[row, queenCol] = new Queen(color, new Position(row, queenCol));
-        _cells[row, kingCol] = new King(color, new Position(row, kingCol));
+        _cells[row, 3] = new Queen(color, new Position(row, 3)); // D1 / D8
+        _cells[row, 4] = new King(color, new Position(row, 4));  // E1 / E8
         _cells[row, 5] = new Bishop(color, new Position(row, 5));
         _cells[row, 6] = new Knight(color, new Position(row, 6));
         _cells[row, 7] = new Rook(color, new Position(row, 7));
@@ -110,6 +104,29 @@ public class ChessBoard : IBoardState
         }
     }
 
+    public bool WillBeCapture(Move move)
+    {
+        if (!IsInside(move.From) || !IsInside(move.To))
+            return false;
+
+        Piece? piece = this[move.From];
+        if (piece == null)
+            return false;
+
+        Piece? targetPiece = this[move.To];
+        if (targetPiece != null)
+            return targetPiece.Color != piece.Color;
+
+        // Взятие на проходе
+        if (piece is Pawn && EnPassantTarget.HasValue && move.To == EnPassantTarget.Value)
+        {
+            Piece? capturedPawn = this[move.From.Row, move.To.Col];
+            return capturedPawn is Pawn && capturedPawn.Color != piece.Color;
+        }
+
+        return false;
+    }
+
     public void ApplyMove(Move move)
     {
         Piece? piece = this[move.From];
@@ -118,9 +135,9 @@ public class ChessBoard : IBoardState
 
         Piece? targetPiece = this[move.To];
         bool isPawn = piece is Pawn;
-        bool isCapture = targetPiece != null;
+        bool isCapture = targetPiece != null && targetPiece.Color != piece.Color;
 
-        if (isPawn && EnPassantTarget != null && move.To == EnPassantTarget.Value && targetPiece == null)
+        if (isPawn && EnPassantTarget.HasValue && move.To == EnPassantTarget.Value && targetPiece == null)
         {
             this[move.From.Row, move.To.Col] = null;
             isCapture = true;
@@ -131,7 +148,14 @@ public class ChessBoard : IBoardState
         Piece placedPiece = piece;
         if (isPawn && (move.To.Row == 0 || move.To.Row == 7))
         {
-            placedPiece = new Queen(piece.Color, move.To);
+            PieceType promotionType = move.PromotionPiece ?? PieceType.Queen;
+            placedPiece = promotionType switch
+            {
+                PieceType.Rook => new Rook(piece.Color, move.To),
+                PieceType.Bishop => new Bishop(piece.Color, move.To),
+                PieceType.Knight => new Knight(piece.Color, move.To),
+                _ => new Queen(piece.Color, move.To)
+            };
         }
 
         placedPiece.Position = move.To;
