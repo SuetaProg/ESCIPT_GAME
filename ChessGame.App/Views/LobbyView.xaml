@@ -6,51 +6,61 @@
              xmlns:local="clr-namespace:ChessGame.App.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="450" d:DesignWidth="800">
-    <Grid Margin="40">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+    <Viewbox Stretch="Uniform"
+             StretchDirection="Both"
+             MaxWidth="1200"
+             MaxHeight="820"
+             Margin="28"
+             HorizontalAlignment="Center"
+             VerticalAlignment="Center">
+        <Grid Width="640" Margin="20">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="Шахматы" FontSize="32" FontWeight="Bold"
-                   HorizontalAlignment="Center" Margin="0,0,0,40"/>
+            <TextBlock Grid.Row="0" Text="Шахматы" FontSize="32" FontWeight="Bold"
+                       HorizontalAlignment="Center" Margin="0,0,0,32"/>
 
-        <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,20">
-            <Button Content="Играть 1 на 1 (один ПК)"
-                    Command="{Binding StartLocalGameCommand}"
-                    Width="250" Height="40" Margin="0,0,0,10"/>
-            <Button Content="Создать сетевую игру (хост)"
-                    Command="{Binding HostNetworkGameCommand}"
-                    Width="250" Height="40" Margin="0,0,0,10"/>
-            <Button Content="Подключиться к сетевой игре"
-                    Command="{Binding JoinNetworkGameCommand}"
-                    Width="250" Height="40" Margin="0,0,0,10"/>
-            <Button Content="Настройки"
-                    Command="{Binding OpenSettingsCommand}"
-                    Width="250" Height="40"/>
-        </StackPanel>
-
-        <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,20"
-                    IsEnabled="{Binding IsConnecting, Converter={StaticResource BoolToInverseConverter}}">
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                <TextBlock Text="IP: " Width="30" VerticalAlignment="Center"/>
-                <TextBox Text="{Binding HostIpAddress, UpdateSourceTrigger=PropertyChanged}" Width="120" Margin="0,0,10,0"/>
-                <TextBlock Text="Порт: " Width="45" VerticalAlignment="Center"/>
-                <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Width="60"/>
+            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,20">
+                <Button Content="Играть 1 на 1 (один ПК)"
+                        Command="{Binding StartLocalGameCommand}"
+                        Width="260" Height="42" Margin="0,0,0,10"/>
+                <Button Content="Создать сетевую игру (хост)"
+                        Command="{Binding HostNetworkGameCommand}"
+                        Width="260" Height="42" Margin="0,0,0,10"/>
+                <Button Content="Подключиться к сетевой игре"
+                        Command="{Binding JoinNetworkGameCommand}"
+                        Width="260" Height="42" Margin="0,0,0,10"/>
+                <Button Content="Настройки"
+                        Command="{Binding OpenSettingsCommand}"
+                        Width="260" Height="42"/>
             </StackPanel>
-            <Button Content="Отменить подключение"
-                    Command="{Binding CancelConnectingCommand}"
-                    Width="180" Height="30"
-                    IsEnabled="{Binding IsConnecting}"/>
-        </StackPanel>
 
-        <TextBlock Grid.Row="3" Text="{Binding StatusMessage}"
-                   HorizontalAlignment="Center" Foreground="Gray" TextWrapping="Wrap" MaxWidth="500"/>
+            <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,20"
+                        IsEnabled="{Binding IsConnecting, Converter={StaticResource BoolToInverseConverter}}">
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
+                    <TextBlock Text="IP: " Width="30" VerticalAlignment="Center"/>
+                    <TextBox Text="{Binding HostIpAddress, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,10,0"/>
+                    <TextBlock Text="Порт: " Width="45" VerticalAlignment="Center"/>
+                    <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
+                </StackPanel>
+                <Button Content="Отменить подключение"
+                        Command="{Binding CancelConnectingCommand}"
+                        Width="190" Height="32"
+                        IsEnabled="{Binding IsConnecting}"/>
+            </StackPanel>
 
-        <ProgressBar Grid.Row="4" HorizontalAlignment="Center" Width="300" Height="20"
-                     IsIndeterminate="{Binding IsConnecting}" Visibility="{Binding IsConnecting, Converter={StaticResource BoolToVisibilityConverter}}"/>
-    </Grid>
+            <TextBlock Grid.Row="3" Text="{Binding StatusMessage}"
+                       HorizontalAlignment="Center" Foreground="Gray" TextWrapping="Wrap"
+                       MaxWidth="520" Margin="0,0,0,14"/>
+
+            <ProgressBar Grid.Row="4" HorizontalAlignment="Center" Width="320" Height="20"
+                         IsIndeterminate="{Binding IsConnecting}"
+                         Visibility="{Binding IsConnecting, Converter={StaticResource BoolToVisibilityConverter}}"/>
+        </Grid>
+    </Viewbox>
 </UserControl>

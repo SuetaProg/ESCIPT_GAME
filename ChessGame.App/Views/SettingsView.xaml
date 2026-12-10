@@ -5,49 +5,57 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
              d:DesignHeight="650" d:DesignWidth="950">
-    <ScrollViewer VerticalScrollBarVisibility="Auto">
-        <StackPanel MaxWidth="520" Margin="30" HorizontalAlignment="Center">
-            <TextBlock Text="Настройки" FontSize="28" FontWeight="Bold" Margin="0,0,0,24"/>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <Viewbox Stretch="Uniform"
+                 StretchDirection="Both"
+                 MaxWidth="780"
+                 MaxHeight="760"
+                 Margin="24"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center">
+            <StackPanel Width="520">
+                <TextBlock Text="Настройки" FontSize="28" FontWeight="Bold" Margin="0,0,0,24"/>
 
-            <!-- Личная информация -->
-            <TextBlock Text="Личная информация" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+                <!-- Личная информация -->
+                <TextBlock Text="Личная информация" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
 
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                <Border Width="96" Height="96" BorderBrush="Gray" BorderThickness="1" Margin="0,0,16,0"
-                        VerticalAlignment="Center">
-                    <Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
-                </Border>
-                <Button Content="Загрузить фото" Command="{Binding ChooseAvatarCommand}"
-                        Width="140" Height="34" VerticalAlignment="Center"/>
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+                    <Border Width="96" Height="96" BorderBrush="Gray" BorderThickness="1" Margin="0,0,16,0"
+                            VerticalAlignment="Center">
+                        <Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
+                    </Border>
+                    <Button Content="Загрузить фото" Command="{Binding ChooseAvatarCommand}"
+                            Width="140" Height="34" VerticalAlignment="Center"/>
+                </StackPanel>
+
+                <TextBlock Text="Имя аккаунта" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
+                         Height="28" Margin="0,0,0,12" VerticalContentAlignment="Center"/>
+
+                <TextBlock Text="О себе" Margin="0,0,0,4"/>
+                <TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
+                         Height="80" Margin="0,0,0,24" TextWrapping="Wrap" AcceptsReturn="True"
+                         VerticalScrollBarVisibility="Auto"/>
+
+                <!-- Настройки окна -->
+                <TextBlock Text="Настройки окна" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+
+                <TextBlock Text="Разрешение окна" Margin="0,0,0,4"/>
+                <ComboBox ItemsSource="{Binding Resolutions}"
+                          SelectedItem="{Binding SelectedResolution}"
+                          DisplayMemberPath="Label"
+                          Height="30" Margin="0,0,0,24" VerticalContentAlignment="Center"/>
+
+                <!-- Кнопки -->
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                    <Button Content="Сохранить" Command="{Binding SaveCommand}"
+                            Width="120" Height="36" Margin="0,0,12,0"/>
+                    <Button Content="Назад" Command="{Binding BackCommand}"
+                            Width="120" Height="36"/>
+                </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}" Foreground="DarkGreen" TextWrapping="Wrap"/>
             </StackPanel>
-
-            <TextBlock Text="Имя аккаунта" Margin="0,0,0,4"/>
-            <TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
-                     Height="28" Margin="0,0,0,12" VerticalContentAlignment="Center"/>
-
-            <TextBlock Text="О себе" Margin="0,0,0,4"/>
-            <TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
-                     Height="80" Margin="0,0,0,24" TextWrapping="Wrap" AcceptsReturn="True"
-                     VerticalScrollBarVisibility="Auto"/>
-
-            <!-- Настройки окна -->
-            <TextBlock Text="Настройки окна" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
-
-            <TextBlock Text="Разрешение окна" Margin="0,0,0,4"/>
-            <ComboBox ItemsSource="{Binding Resolutions}"
-                      SelectedItem="{Binding SelectedResolution}"
-                      DisplayMemberPath="Label"
-                      Height="30" Margin="0,0,0,24" VerticalContentAlignment="Center"/>
-
-            <!-- Кнопки -->
-            <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                <Button Content="Сохранить" Command="{Binding SaveCommand}"
-                        Width="120" Height="36" Margin="0,0,12,0"/>
-                <Button Content="Назад" Command="{Binding BackCommand}"
-                        Width="120" Height="36"/>
-            </StackPanel>
-
-            <TextBlock Text="{Binding StatusMessage}" Foreground="DarkGreen" TextWrapping="Wrap"/>
-        </StackPanel>
+        </Viewbox>
     </ScrollViewer>
 </UserControl>

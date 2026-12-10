@@ -9,14 +9,77 @@
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="220"/>
+            <ColumnDefinition Width="Auto" MinWidth="220" MaxWidth="320"/>
         </Grid.ColumnDefinitions>
 
+        <!-- Доска с равномерным масштабированием -->
+        <Viewbox Grid.Column="0"
+                 Stretch="Uniform"
+                 Margin="12"
+                 HorizontalAlignment="Center"
+                 VerticalAlignment="Center">
+            <Border BorderBrush="Black" BorderThickness="1" Width="482" Height="482">
+                <ItemsControl ItemsSource="{Binding Cells}" Width="480" Height="480">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="8" Columns="8"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Button Content="{Binding PieceSymbol}"
+                                    Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                    CommandParameter="{Binding Position}"
+                                    Width="60"
+                                    Height="60"
+                                    Background="{Binding IsLightSquare, Converter={StaticResource BoolToLightSquareConverter}}"
+                                    BorderBrush="Gray" BorderThickness="1">
+                                <Button.Style>
+                                    <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                        <Setter Property="FontSize" Value="20"/>
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                <Setter Property="Background" Value="LightBlue"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
+                                                <Setter Property="Background" Value="LightGreen"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
+                                                <Setter Property="Background" Value="LightCoral"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsLastMove}" Value="True">
+                                                <Setter Property="BorderBrush" Value="Gold"/>
+                                                <Setter Property="BorderThickness" Value="2"/>
+                                            </DataTrigger>
+                                            <DataTrigger Binding="{Binding IsInCheck}" Value="True">
+                                                <Setter Property="BorderBrush" Value="Red"/>
+                                                <Setter Property="BorderThickness" Value="2"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Button.Style>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </Border>
+        </Viewbox>
+
         <!-- Статус и история -->
-        <StackPanel Grid.Column="1" Margin="10">
-            <TextBlock Text="{Binding TurnIndicatorText}" FontSize="16" FontWeight="Bold"
+        <Grid Grid.Column="1" Margin="10">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="*"/>
+                <RowDefinition Height="Auto"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <TextBlock Grid.Row="0" Text="{Binding TurnIndicatorText}" FontSize="16" FontWeight="Bold"
                        Margin="0,0,0,10" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding GameStatusBanner}" FontSize="14"
+
+            <TextBlock Grid.Row="1" Text="{Binding GameStatusBanner}" FontSize="14"
                        Margin="0,0,0,10" Foreground="DarkRed" TextWrapping="Wrap">
                 <TextBlock.Style>
                     <Style TargetType="TextBlock">
@@ -41,61 +104,17 @@
                     </Style>
                 </TextBlock.Style>
             </TextBlock>
-            <TextBlock Text="История ходов:" FontWeight="SemiBold" Margin="0,0,0,5"/>
-            <ListBox ItemsSource="{Binding MoveHistory}" MaxHeight="300"
-                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-            <Button Content="Новая игра" Command="{Binding NewGameCommand}"
-                    Margin="0,10,0,0" Width="120" HorizontalAlignment="Left"/>
-            <Button Content="В меню" Command="{Binding BackToMenuCommand}"
-                    Margin="0,8,0,0" Width="120" HorizontalAlignment="Left"/>
-        </StackPanel>
 
-        <!-- Доска -->
-        <Border Grid.Column="0" BorderBrush="Black" BorderThickness="1" Margin="10"
-                HorizontalAlignment="Center" VerticalAlignment="Center">
-            <ItemsControl ItemsSource="{Binding Cells}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Rows="8" Columns="8"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate>
-                        <Button Content="{Binding PieceSymbol}"
-                                Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                CommandParameter="{Binding Position}"
-                                Width="60"
-                                Height="60"
-                                Background="{Binding IsLightSquare, Converter={StaticResource BoolToLightSquareConverter}}"
-                                BorderBrush="Gray" BorderThickness="1">
-                            <Button.Style>
-                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                    <Setter Property="FontSize" Value="20"/>
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                            <Setter Property="Background" Value="LightBlue"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
-                                            <Setter Property="Background" Value="LightGreen"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
-                                            <Setter Property="Background" Value="LightCoral"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsLastMove}" Value="True">
-                                            <Setter Property="BorderBrush" Value="Gold"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
-                                        </DataTrigger>
-                                        <DataTrigger Binding="{Binding IsInCheck}" Value="True">
-                                            <Setter Property="BorderBrush" Value="Red"/>
-                                            <Setter Property="BorderThickness" Value="2"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Button.Style>
-                        </Button>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </Border>
+            <TextBlock Grid.Row="2" Text="История ходов:" FontWeight="SemiBold" Margin="0,0,0,5"/>
+
+            <ListBox Grid.Row="3" ItemsSource="{Binding MoveHistory}"
+                     ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+
+            <Button Grid.Row="4" Content="Новая игра" Command="{Binding NewGameCommand}"
+                    Margin="0,10,0,0" Height="34" HorizontalAlignment="Stretch"/>
+
+            <Button Grid.Row="5" Content="В меню" Command="{Binding BackToMenuCommand}"
+                    Margin="0,8,0,0" Height="34" HorizontalAlignment="Stretch"/>
+        </Grid>
     </Grid>
 </UserControl>
