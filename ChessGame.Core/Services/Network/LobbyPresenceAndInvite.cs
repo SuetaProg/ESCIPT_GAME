@@ -23,7 +23,8 @@ public sealed record GameInviteMessage(
     string FromBio,
     string? FromAvatarBase64,
     string FromIp,
-    int GamePort);
+    int GamePort,
+    int ReplyPort = 0);
 
 public sealed record GameInviteResponse(
     string InviteId,
@@ -223,6 +224,7 @@ public static class LanLobbyPresenceService
                     ? senderIp
                     : invite.FromIp;
 
+                int replyPort = invite.ReplyPort is > 0 and <= 65535 ? invite.ReplyPort : PresencePort;
                 GameInviteMessage normalizedInvite = invite with { FromIp = resolvedFromIp };
 
                 _ = Task.Run(async () =>
@@ -245,9 +247,10 @@ public static class LanLobbyPresenceService
 
                     await SendInviteResponseAsync(
                         targetIp: resolvedFromIp,
+                        targetPort: replyPort,
                         response: response,
                         ct: ct).ConfigureAwait(false);
-                }, ct);
+                });
             }
             else if (string.Equals(packet.Type, PacketTypeInviteReply, StringComparison.Ordinal) && packet.InviteResponse is not null)
             {
@@ -268,7 +271,8 @@ public static class LanLobbyPresenceService
         using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
         linkedCts.CancelAfter(timeout);
 
-        using var listener = new UdpClient(0);
+        using var listener = new UdpClient(new IPEndPoint(IPAddress.Any, 0));
+        int localReplyPort = ((IPEndPoint)listener.Client.LocalEndPoint!).Port;
         var replyTcs = new TaskCompletionSource<GameInviteResponse?>(TaskCreationOptions.RunContinuationsAsynchronously);
 
         _ = Task.Run(async () =>
@@ -300,11 +304,12 @@ public static class LanLobbyPresenceService
             }
 
             replyTcs.TrySetResult(null);
-        }, linkedCts.Token);
+        });
 
         try
         {
-            var packet = new LobbyPacket(PacketTypeInvite, Invite: invite);
+            GameInviteMessage outboundInvite = invite with { ReplyPort = localReplyPort };
+            var packet = new LobbyPacket(PacketTypeInvite, Invite: outboundInvite);
             string json = JsonSerializer.Serialize(packet, JsonOptions);
             byte[] bytes = Encoding.UTF8.GetBytes(json);
             var endPoint = new IPEndPoint(parsedIp, PresencePort);
@@ -322,6 +327,7 @@ public static class LanLobbyPresenceService
 
     private static async Task SendInviteResponseAsync(
         string targetIp,
+        int targetPort,
         GameInviteResponse response,
         CancellationToken ct)
     {
@@ -333,7 +339,7 @@ public static class LanLobbyPresenceService
             var packet = new LobbyPacket(PacketTypeInviteReply, InviteResponse: response);
             string json = JsonSerializer.Serialize(packet, JsonOptions);
             byte[] bytes = Encoding.UTF8.GetBytes(json);
-            var endPoint = new IPEndPoint(parsedIp, PresencePort);
+            var endPoint = new IPEndPoint(parsedIp, targetPort);
 
             using var sender = new UdpClient();
             await sender.SendAsync(bytes, bytes.Length, endPoint).WaitAsync(ct).ConfigureAwait(false);

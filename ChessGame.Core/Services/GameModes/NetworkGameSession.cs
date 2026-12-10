@@ -57,7 +57,7 @@ public sealed class NetworkSession : IGameSession
         ? PieceColor.White
         : PieceColor.Black;
 
-    // Конструтор
+    // Конструктор
     public NetworkSession(bool isHost, string hostIp = "127.0.0.1", int port = 5055)
     {
         _isHost = isHost;
@@ -78,6 +78,8 @@ public sealed class NetworkSession : IGameSession
         ObjectDisposedException.ThrowIf(_disposed, this);
         if (_connected) return;
 
+        using var linkedCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, _cts.Token);
+
         try
         {
             if (_isHost)
@@ -85,15 +87,16 @@ public sealed class NetworkSession : IGameSession
                 _listener = new TcpListener(IPAddress.Any, _port);
                 _listener.Start();
 
-                _ = Task.Run(() => LanDiscovery.AdvertiseAsync(_port, _cts.Token));
-
-                _client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+                _client = await _listener.AcceptTcpClientAsync(linkedCts.Token).ConfigureAwait(false);
             }
             else
             {
                 _client = new TcpClient();
-                await _client.ConnectAsync(_hostIp, _port, cancellationToken).ConfigureAwait(false);
+                await _client.ConnectAsync(_hostIp, _port, linkedCts.Token).ConfigureAwait(false);
             }
+
+            if (_disposed || linkedCts.IsCancellationRequested)
+                throw new OperationCanceledException(linkedCts.Token);
 
             _client.NoDelay = true;
 
@@ -102,7 +105,13 @@ public sealed class NetworkSession : IGameSession
             _writer = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
             _connected = true;
 
-            _ = Task.Run(() => ReadLoopAsync());
+            CancellationToken loopToken = _cts.Token;
+            _ = Task.Run(() => ReadLoopAsync(loopToken));
+        }
+        catch (OperationCanceledException)
+        {
+            Dispose();
+            throw;
         }
         catch (Exception ex)
         {
@@ -175,13 +184,13 @@ public sealed class NetworkSession : IGameSession
     }
 
     // Приём
-    private async Task ReadLoopAsync()
+    private async Task ReadLoopAsync(CancellationToken ct)
     {
         try
         {
-            while (!_cts.IsCancellationRequested && _reader is not null)
+            while (!ct.IsCancellationRequested && !_disposed && _reader is not null)
             {
-                var line = await _reader.ReadLineAsync().ConfigureAwait(false);
+                var line = await _reader.ReadLineAsync(ct).ConfigureAwait(false);
                 if (line is null)
                 {
                     RaiseConnectionClosed("Соперник отключился");
@@ -192,7 +201,7 @@ public sealed class NetworkSession : IGameSession
                 switch (msg)
                 {
                     case MoveMessage m:
-                        await ApplyRemoteMoveAsync(m).ConfigureAwait(false);
+                        await ApplyRemoteMoveAsync(m, ct).ConfigureAwait(false);
                         break;
                     case ResignMessage:
                         RaiseConnectionClosed("Соперник сдался");
@@ -200,13 +209,21 @@ public sealed class NetworkSession : IGameSession
                 }
             }
         }
+        catch (OperationCanceledException)
+        {
+            // Нормальное завершение при отмене или закрытии сессии
+        }
+        catch (ObjectDisposedException)
+        {
+            // Сессия уже закрыта
+        }
         catch (Exception ex)
         {
             RaiseConnectionClosed(ex.Message);
         }
     }
 
-    private async Task ApplyRemoteMoveAsync(MoveMessage m)
+    private async Task ApplyRemoteMoveAsync(MoveMessage m, CancellationToken ct)
     {
         Move move;
         if (!Move.TryFromNotation(m.From, m.To, out move,
@@ -216,7 +233,7 @@ public sealed class NetworkSession : IGameSession
             return;
         }
 
-        await _gate.WaitAsync().ConfigureAwait(false);
+        await _gate.WaitAsync(ct).ConfigureAwait(false);
         try
         {
             // Доверяем отправителю
@@ -235,7 +252,7 @@ public sealed class NetworkSession : IGameSession
     private async Task SendAsync(NetworkMessage msg, CancellationToken ct)
     {
         var json = JsonSerializer.Serialize(msg, msg.GetType(), JsonOpts);
-        await _writer!.WriteLineAsync(json).ConfigureAwait(false);
+        await _writer!.WriteLineAsync(json.AsMemory(), ct).ConfigureAwait(false);
     }
 
     private static NetworkMessage? DeserializeMessage(string line)
@@ -244,17 +261,25 @@ public sealed class NetworkSession : IGameSession
         if (!doc.RootElement.TryGetProperty("Type", out var typeEl)) return null;
         return typeEl.GetString() switch
         {
-            "move"   => JsonSerializer.Deserialize<MoveMessage>(line, JsonOpts),
+            "move" => JsonSerializer.Deserialize<MoveMessage>(line, JsonOpts),
             "resign" => JsonSerializer.Deserialize<ResignMessage>(line, JsonOpts),
             _ => null,
         };
     }
 
     private void RaiseConnectionClosed(string reason)
-        => Post(() => ConnectionClosed?.Invoke(this, reason));
+    {
+        if (_disposed) return;
+        Post(() =>
+        {
+            if (!_disposed)
+                ConnectionClosed?.Invoke(this, reason);
+        });
+    }
 
     private void Post(Action a)
     {
+        if (_disposed) return;
         if (_ui is not null) _ui.Post(_ => a(), null);
         else a();
     }
@@ -264,12 +289,12 @@ public sealed class NetworkSession : IGameSession
         if (_disposed) return;
         _disposed = true;
 
-        _cts.Cancel();
+        try { _cts.Cancel(); } catch { }
         try { _reader?.Dispose(); } catch { }
         try { _writer?.Dispose(); } catch { }
         try { _client?.Close(); } catch { }
         try { _listener?.Stop(); } catch { }
-        _cts.Dispose();
-        _gate.Dispose();
+        try { _cts.Dispose(); } catch { }
+        try { _gate.Dispose(); } catch { }
     }
 }

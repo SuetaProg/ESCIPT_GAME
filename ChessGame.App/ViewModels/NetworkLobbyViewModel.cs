@@ -464,11 +464,29 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
 
                 if (accepted)
                 {
-                    _scheduler.Schedule(async () =>
+                    _scheduler.Schedule(() =>
                     {
                         HostIpAddress = invite.FromIp;
-                        Port = invite.GamePort > 0 ? invite.GamePort : Port;
-                        await JoinNetworkGameAsync();
+                        if (invite.GamePort is > 0 and <= 65535)
+                        {
+                            Port = invite.GamePort;
+                        }
+
+                        _ = Task.Run(async () =>
+                        {
+                            try
+                            {
+                                await JoinNetworkGameAsync().ConfigureAwait(false);
+                            }
+                            catch (Exception ex)
+                            {
+                                _scheduler.Schedule(() =>
+                                {
+                                    IsConnecting = false;
+                                    StatusMessage = $"Ошибка подключения к партии: {ex.Message}";
+                                });
+                            }
+                        });
                     });
                 }
                 else
