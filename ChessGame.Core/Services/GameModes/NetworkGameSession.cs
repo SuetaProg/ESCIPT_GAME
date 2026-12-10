@@ -1,0 +1,275 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Text.Json;
+using System.Threading;
+using System.Threading.Tasks;
+using ChessGame.Core.Models;
+using ChessGame.Core.Models.Board;
+using ChessGame.Core.Rules;
+using ChessGame.Core.Services.GameModes;
+using ChessGame.Core.Services.Network.Protocol;
+
+namespace ChessGame.Core.Services.Network;
+
+public sealed class NetworkSession : IGameSession
+{
+    private static readonly JsonSerializerOptions JsonOpts = new()
+    {
+        PropertyNameCaseInsensitive = true,
+        WriteIndented = false,
+    };
+
+    // Поля
+    private readonly bool _isHost;
+    private readonly string _hostIp;
+    private readonly int _port;
+    private readonly RuleEngine _ruleEngine = new();
+    private readonly List<Move> _moveHistory = new();
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private readonly CancellationTokenSource _cts = new();
+    private readonly SynchronizationContext? _ui;
+
+    private TcpListener? _listener;
+    private TcpClient? _client;
+    private StreamReader? _reader;
+    private StreamWriter? _writer;
+    private bool _connected;
+    private bool _disposed;
+
+    // Свойства
+    public ChessBoard Board { get; private set; }
+    public GameStatus Status { get; private set; }
+    public IReadOnlyList<Move> MoveHistory => _moveHistory;
+    public Move? LastMove { get; private set; }
+    public bool LastMoveWasCapture { get; private set; }
+
+    public PieceColor? LocalPlayerColor { get; }
+    public bool IsMyTurn => LocalPlayerColor is null || SideToMove == LocalPlayerColor.Value;
+
+    public event EventHandler<Move>? MoveReceived;
+    public event EventHandler<string>? ConnectionClosed;
+
+    private PieceColor SideToMove => _moveHistory.Count % 2 == 0
+        ? PieceColor.White
+        : PieceColor.Black;
+
+    // Конструтор
+    public NetworkSession(bool isHost, string hostIp = "127.0.0.1", int port = 5055)
+    {
+        _isHost = isHost;
+        _hostIp = hostIp;
+        _port = port;
+        _ui = SynchronizationContext.Current;
+
+        LocalPlayerColor = isHost ? PieceColor.White : PieceColor.Black;
+
+        Board = new ChessBoard();
+        Board.SetupStandardPosition(PieceColor.White);
+        Status = _ruleEngine.GetGameStatus(Board);
+    }
+
+    // Методы
+    public async Task StartAsync(CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+        if (_connected) return;
+
+        try
+        {
+            if (_isHost)
+            {
+                _listener = new TcpListener(IPAddress.Any, _port);
+                _listener.Start();
+
+                _ = Task.Run(() => LanDiscovery.AdvertiseAsync(_port, _cts.Token));
+
+                _client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
+            }
+            else
+            {
+                _client = new TcpClient();
+                await _client.ConnectAsync(_hostIp, _port, cancellationToken).ConfigureAwait(false);
+            }
+
+            _client.NoDelay = true;
+
+            var stream = _client.GetStream();
+            _reader = new StreamReader(stream, Encoding.UTF8);
+            _writer = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
+            _connected = true;
+
+            _ = Task.Run(() => ReadLoopAsync());
+        }
+        catch (Exception ex)
+        {
+            Dispose();
+            throw new InvalidOperationException($"Не удалось установить соединение: {ex.Message}", ex);
+        }
+    }
+
+    // Ходы
+    public async Task<IReadOnlyList<Position>> GetLegalMovesAsync(
+        Position from, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        try
+        {
+            if (Status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw)
+                return Array.Empty<Position>();
+
+            if (!IsMyTurn)
+                return Array.Empty<Position>();
+
+            return _ruleEngine.GetLegalMoves(Board, from);
+        }
+        finally { _gate.Release(); }
+    }
+
+    public async Task<bool> TryMakeMoveAsync(Move move, CancellationToken cancellationToken = default)
+    {
+        ObjectDisposedException.ThrowIf(_disposed, this);
+
+        await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
+        bool moved = false;
+        try
+        {
+            if (_writer is null) return false;
+            if (!IsMyTurn) return false;
+            if (Status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw) return false;
+
+            var legal = _ruleEngine.GetLegalMoves(Board, move.From);
+            if (!legal.Contains(move.To)) return false;
+
+            // Сначала отправляем; если TCP порвался, board не тронут
+            await SendAsync(new MoveMessage
+            {
+                From = move.From.ToAlgebraic(),
+                To = move.To.ToAlgebraic(),
+                Promotion = move.PromotionPiece?.ToString(),
+            }, cancellationToken).ConfigureAwait(false);
+
+            // Теперь применяем локально
+            LastMoveWasCapture = Board.WillBeCapture(move);
+            Board.ApplyMove(move);
+            LastMove = move;
+            _moveHistory.Add(move);
+            Status = _ruleEngine.GetGameStatus(Board);
+            moved = true;
+        }
+        catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
+        {
+            RaiseConnectionClosed(ex.Message);
+            return false;
+        }
+        finally { _gate.Release(); }
+
+        // Уведомляем
+        if (moved) MoveReceived?.Invoke(this, move);
+        return moved;
+    }
+
+    // Приём
+    private async Task ReadLoopAsync()
+    {
+        try
+        {
+            while (!_cts.IsCancellationRequested && _reader is not null)
+            {
+                var line = await _reader.ReadLineAsync().ConfigureAwait(false);
+                if (line is null)
+                {
+                    RaiseConnectionClosed("Соперник отключился");
+                    return;
+                }
+
+                NetworkMessage? msg = DeserializeMessage(line);
+                switch (msg)
+                {
+                    case MoveMessage m:
+                        await ApplyRemoteMoveAsync(m).ConfigureAwait(false);
+                        break;
+                    case ResignMessage:
+                        RaiseConnectionClosed("Соперник сдался");
+                        return;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            RaiseConnectionClosed(ex.Message);
+        }
+    }
+
+    private async Task ApplyRemoteMoveAsync(MoveMessage m)
+    {
+        Move move;
+        if (!Move.TryFromNotation(m.From, m.To, out move,
+                m.Promotion is null ? null : Enum.Parse<PieceType>(m.Promotion)))
+        {
+            RaiseConnectionClosed("Некорректный ход от соперника");
+            return;
+        }
+
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            // Доверяем отправителю
+            LastMoveWasCapture = Board.WillBeCapture(move);
+            Board.ApplyMove(move);
+            LastMove = move;
+            _moveHistory.Add(move);
+            Status = _ruleEngine.GetGameStatus(Board);
+        }
+        finally { _gate.Release(); }
+
+        Post(() => MoveReceived?.Invoke(this, move));
+    }
+
+    // Утилиты
+    private async Task SendAsync(NetworkMessage msg, CancellationToken ct)
+    {
+        var json = JsonSerializer.Serialize(msg, msg.GetType(), JsonOpts);
+        await _writer!.WriteLineAsync(json).ConfigureAwait(false);
+    }
+
+    private static NetworkMessage? DeserializeMessage(string line)
+    {
+        using var doc = JsonDocument.Parse(line);
+        if (!doc.RootElement.TryGetProperty("Type", out var typeEl)) return null;
+        return typeEl.GetString() switch
+        {
+            "move"   => JsonSerializer.Deserialize<MoveMessage>(line, JsonOpts),
+            "resign" => JsonSerializer.Deserialize<ResignMessage>(line, JsonOpts),
+            _ => null,
+        };
+    }
+
+    private void RaiseConnectionClosed(string reason)
+        => Post(() => ConnectionClosed?.Invoke(this, reason));
+
+    private void Post(Action a)
+    {
+        if (_ui is not null) _ui.Post(_ => a(), null);
+        else a();
+    }
+
+    public void Dispose()
+    {
+        if (_disposed) return;
+        _disposed = true;
+
+        _cts.Cancel();
+        try { _reader?.Dispose(); } catch { }
+        try { _writer?.Dispose(); } catch { }
+        try { _client?.Close(); } catch { }
+        try { _listener?.Stop(); } catch { }
+        _cts.Dispose();
+        _gate.Dispose();
+    }
+}

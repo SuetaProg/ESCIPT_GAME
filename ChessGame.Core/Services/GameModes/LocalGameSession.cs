@@ -10,11 +10,13 @@ namespace ChessGame.Core.Services.GameModes;
 
 public class LocalGameSession : IGameSession
 {
+    // Поля
     private readonly RuleEngine _ruleEngine = new RuleEngine();
     private readonly List<Move> _moveHistory = new List<Move>();
     private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
     private bool _disposed;
 
+    // Свойства
     public ChessBoard Board { get; private set; }
     public GameStatus Status { get; private set; }
     public IReadOnlyList<Move> MoveHistory => _moveHistory;
@@ -24,15 +26,18 @@ public class LocalGameSession : IGameSession
     public PieceColor? LocalPlayerColor => null;
     public bool IsMyTurn => true;
 
+    // События
     public event EventHandler<Move>? MoveReceived;
     public event EventHandler<string>? ConnectionClosed;
 
+    // Конструтор
     public LocalGameSession(PieceColor upwardColor = PieceColor.White)
     {
         Board = new ChessBoard();
         StartNewGame(upwardColor);
     }
 
+    // Методы
     public void StartNewGame(PieceColor upwardColor = PieceColor.White)
     {
         _moveHistory.Clear();
@@ -66,7 +71,7 @@ public class LocalGameSession : IGameSession
 
         return _ruleEngine.GetLegalMoves(Board, from);
     }
-
+//
     public async Task<IReadOnlyList<Position>> GetLegalMovesAsync(Position from, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

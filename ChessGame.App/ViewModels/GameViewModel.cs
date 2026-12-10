@@ -101,7 +101,8 @@ public sealed class GameViewModel : ViewModelBase
                 if (_session.LocalPlayerColor is null)
                     return t.Item3;
 
-                return t.Item2 ? $"Ваш ход ({t.Item3.ToLowerInvariant()})" : "Ожидание хода соперника...";
+                // return t.Item2 ? $"Ваш ход ({t.Item3.ToLowerInvariant()})" : "Ожидание хода соперника...";
+                return t.Item2 ? $"Ваш ход ({(t.Item3 ?? "Белые").ToLowerInvariant()})" : "Ожидание хода соперника...";
             })
             .ToProperty(this, x => x.TurnIndicatorText, scheduler: _mainScheduler)
             .DisposeWith(Disposables);
