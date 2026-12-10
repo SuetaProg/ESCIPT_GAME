@@ -1,10 +1,10 @@
 ﻿using System.Collections.ObjectModel;
-using System.IO;
 using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows.Media.Imaging;
+using ChessGame.App.Services;
 using ChessGame.Core.Services.Network;
 using ReactiveUI;
 
@@ -29,7 +29,7 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
         _gamePort = profile.GamePort;
         _isHostReady = profile.IsHostReady;
         _lastSeenUtc = profile.LastSeenUtc;
-        _avatarImage = DecodeAvatar(profile.AvatarBase64);
+        _avatarImage = AvatarService.FromBase64OrDefault(profile.AvatarBase64);
     }
 
     public LobbyPlayerProfile Profile { get; private set; }
@@ -91,34 +91,11 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
         string? nextBase64 = profile.AvatarBase64;
         if (!string.Equals(nextBase64, prevBase64, StringComparison.Ordinal))
         {
-            AvatarImage = DecodeAvatar(nextBase64);
+            AvatarImage = AvatarService.FromBase64OrDefault(nextBase64);
         }
-        else if (AvatarImage is null && !string.IsNullOrWhiteSpace(nextBase64))
+        else if (AvatarImage is null)
         {
-            AvatarImage = DecodeAvatar(nextBase64);
-        }
-    }
-
-    private static BitmapImage? DecodeAvatar(string? base64)
-    {
-        if (string.IsNullOrWhiteSpace(base64))
-            return null;
-
-        try
-        {
-            byte[] bytes = Convert.FromBase64String(base64);
-            var image = new BitmapImage();
-            using var ms = new MemoryStream(bytes);
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = ms;
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch
-        {
-            return null;
+            AvatarImage = AvatarService.FromBase64OrDefault(nextBase64);
         }
     }
 }
@@ -134,7 +111,7 @@ public sealed class IncomingInviteViewModel : ViewModelBase
         FromBio = invite.FromBio;
         FromIp = invite.FromIp;
         GamePort = invite.GamePort;
-        FromAvatarImage = DecodeAvatar(invite.FromAvatarBase64);
+        FromAvatarImage = AvatarService.FromBase64OrDefault(invite.FromAvatarBase64);
 
         AcceptCommand = ReactiveCommand.Create(() => { _decisionTcs.TrySetResult(true); });
         DeclineCommand = ReactiveCommand.Create(() => { _decisionTcs.TrySetResult(false); });
@@ -160,29 +137,6 @@ public sealed class IncomingInviteViewModel : ViewModelBase
     }
 
     public void CancelDecision() => _decisionTcs.TrySetCanceled();
-
-    private static BitmapImage? DecodeAvatar(string? base64)
-    {
-        if (string.IsNullOrWhiteSpace(base64))
-            return null;
-
-        try
-        {
-            byte[] bytes = Convert.FromBase64String(base64);
-            var image = new BitmapImage();
-            using var ms = new MemoryStream(bytes);
-            image.BeginInit();
-            image.CacheOption = BitmapCacheOption.OnLoad;
-            image.StreamSource = ms;
-            image.EndInit();
-            image.Freeze();
-            return image;
-        }
-        catch
-        {
-            return null;
-        }
-    }
 }
 
 public sealed class NetworkLobbyViewModel : ViewModelBase

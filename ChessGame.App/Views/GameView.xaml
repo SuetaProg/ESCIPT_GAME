@@ -6,10 +6,14 @@
              xmlns:local="clr-namespace:ChessGame.App.ViewModels"
              mc:Ignorable="d"
              d:DesignHeight="600" d:DesignWidth="800">
+    <UserControl.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+    </UserControl.Resources>
+
     <Grid>
         <Grid.ColumnDefinitions>
             <ColumnDefinition Width="*"/>
-            <ColumnDefinition Width="Auto" MinWidth="220" MaxWidth="320"/>
+            <ColumnDefinition Width="Auto" MinWidth="240" MaxWidth="340"/>
         </Grid.ColumnDefinitions>
 
         <!-- Доска с равномерным масштабированием -->
@@ -65,9 +69,10 @@
             </Border>
         </Viewbox>
 
-        <!-- Статус и история -->
+        <!-- Статус, профиль соперника и история -->
         <Grid Grid.Column="1" Margin="10">
             <Grid.RowDefinitions>
+                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -105,15 +110,45 @@
                 </TextBlock.Style>
             </TextBlock>
 
-            <TextBlock Grid.Row="2" Text="История ходов:" FontWeight="SemiBold" Margin="0,0,0,5"/>
+            <!-- Карточка соперника в сетевой игре над историей ходов -->
+            <Border Grid.Row="2"
+                    Visibility="{Binding IsNetworkGame, Converter={StaticResource BoolToVis}}"
+                    BorderBrush="Gray"
+                    BorderThickness="1"
+                    CornerRadius="6"
+                    Padding="8"
+                    Margin="0,0,0,10"
+                    HorizontalAlignment="Stretch">
+                <StackPanel HorizontalAlignment="Stretch">
+                    <Border Height="110"
+                            CornerRadius="4"
+                            ClipToBounds="True"
+                            HorizontalAlignment="Stretch">
+                        <Image Source="{Binding OpponentAvatar}"
+                               Stretch="UniformToFill"
+                               HorizontalAlignment="Stretch"
+                               VerticalAlignment="Center"/>
+                    </Border>
 
-            <ListBox Grid.Row="3" ItemsSource="{Binding MoveHistory}"
+                    <TextBlock Text="{Binding OpponentNickname}"
+                               FontSize="14"
+                               FontWeight="SemiBold"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center"
+                               TextTrimming="CharacterEllipsis"
+                               Margin="0,6,0,0"/>
+                </StackPanel>
+            </Border>
+
+            <TextBlock Grid.Row="3" Text="История ходов:" FontWeight="SemiBold" Margin="0,0,0,5"/>
+
+            <ListBox Grid.Row="4" ItemsSource="{Binding MoveHistory}"
                      ScrollViewer.VerticalScrollBarVisibility="Auto"/>
 
-            <Button Grid.Row="4" Content="Новая игра" Command="{Binding NewGameCommand}"
+            <Button Grid.Row="5" Content="Новая игра" Command="{Binding NewGameCommand}"
                     Margin="0,10,0,0" Height="34" HorizontalAlignment="Stretch"/>
 
-            <Button Grid.Row="5" Content="В меню" Command="{Binding BackToMenuCommand}"
+            <Button Grid.Row="6" Content="В меню" Command="{Binding BackToMenuCommand}"
                     Margin="0,8,0,0" Height="34" HorizontalAlignment="Stretch"/>
         </Grid>
     </Grid>

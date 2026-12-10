@@ -28,6 +28,11 @@ public sealed class MainViewModel : ViewModelBase
     private readonly IScheduler _mainScheduler;
     private readonly string _machinePlayerId = $"{Environment.MachineName}-{Environment.UserName}-{Guid.NewGuid().ToString("N")[..8]}";
     private ViewModelBase _currentViewModel;
+    private CompositeDisposable? _lobbySubscriptions;
+
+    private string? _pendingOpponentNickname;
+    private string? _pendingOpponentBio;
+    private string? _pendingOpponentAvatarBase64;
 
     private readonly ObservableAsPropertyHelper<string> _windowTitle;
 
@@ -75,6 +80,7 @@ public sealed class MainViewModel : ViewModelBase
 
     public Task StartLocalGameAsync()
     {
+        ClearPendingOpponent();
         var session = new LocalGameSession();
         return StartGameSessionAsync(session);
     }
@@ -83,12 +89,28 @@ public sealed class MainViewModel : ViewModelBase
     {
         ArgumentNullException.ThrowIfNull(session);
         await session.StartAsync(cancellationToken);
-        var gameVm = new GameViewModel(session, _audioService, NavigateToLobby, _mainScheduler);
+
+        string? nickname = _pendingOpponentNickname;
+        string? bio = _pendingOpponentBio;
+        string? avatarBase64 = _pendingOpponentAvatarBase64;
+        ClearPendingOpponent();
+
+        var gameVm = new GameViewModel(
+            session,
+            _audioService,
+            NavigateToLobby,
+            _mainScheduler,
+            nickname,
+            bio,
+            avatarBase64);
         SwitchTo(gameVm);
     }
 
     public void OpenNetworkLobby()
     {
+        ClearPendingOpponent();
+        ResetLobbySubscriptions();
+
         Func<int, CancellationToken, Task>? hostHandler = _hostSessionFactory is null
             ? null
             : async (port, ct) =>
@@ -111,7 +133,49 @@ public sealed class MainViewModel : ViewModelBase
             NavigateToLobby,
             _mainScheduler,
             BuildLocalLobbyProfile);
+
+        var lobbySubs = new CompositeDisposable();
+
+        networkVm.WhenAnyValue(x => x.SelectedPlayer)
+            .Subscribe(player =>
+            {
+                if (player is not null)
+                {
+                    _pendingOpponentNickname = player.Nickname;
+                    _pendingOpponentBio = player.Bio;
+                    _pendingOpponentAvatarBase64 = player.Profile.AvatarBase64;
+                }
+            })
+            .DisposeWith(lobbySubs);
+
+        networkVm.WhenAnyValue(x => x.IncomingInvite)
+            .Subscribe(invite =>
+            {
+                if (invite is not null)
+                {
+                    _pendingOpponentNickname = invite.FromNickname;
+                    _pendingOpponentBio = invite.FromBio;
+                    _pendingOpponentAvatarBase64 = invite.Invite.FromAvatarBase64;
+                }
+            })
+            .DisposeWith(lobbySubs);
+
+        _lobbySubscriptions = lobbySubs;
+
         SwitchTo(networkVm);
+    }
+
+    private void ResetLobbySubscriptions()
+    {
+        _lobbySubscriptions?.Dispose();
+        _lobbySubscriptions = null;
+    }
+
+    private void ClearPendingOpponent()
+    {
+        _pendingOpponentNickname = null;
+        _pendingOpponentBio = null;
+        _pendingOpponentAvatarBase64 = null;
     }
 
     private LobbyPlayerProfile BuildLocalLobbyProfile()
@@ -232,6 +296,8 @@ public sealed class MainViewModel : ViewModelBase
     private void SwitchTo(ViewModelBase nextViewModel)
     {
         if (ReferenceEquals(_currentViewModel, nextViewModel)) return;
+        if (_currentViewModel is NetworkLobbyViewModel)
+            ResetLobbySubscriptions();
         if (_currentViewModel is IDisposable oldDisposable && !ReferenceEquals(_currentViewModel, Lobby))
             oldDisposable.Dispose();
         CurrentViewModel = nextViewModel;
@@ -239,8 +305,12 @@ public sealed class MainViewModel : ViewModelBase
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && _currentViewModel is IDisposable activeDisposable && !ReferenceEquals(_currentViewModel, Lobby))
-            activeDisposable.Dispose();
+        if (disposing)
+        {
+            ResetLobbySubscriptions();
+            if (_currentViewModel is IDisposable activeDisposable && !ReferenceEquals(_currentViewModel, Lobby))
+                activeDisposable.Dispose();
+        }
         base.Dispose(disposing);
     }
 }

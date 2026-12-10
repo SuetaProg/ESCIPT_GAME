@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.Reactive;
 using System.Reactive.Concurrency;
-using System.Reactive.Linq;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
@@ -41,7 +40,7 @@ public sealed class SettingsViewModel : ViewModelBase
         _accountName = current.AccountName;
         _bio = current.Bio;
         _avatarImagePath = current.AvatarImagePath;
-        _avatarPreview = LoadBitmapSafe(_avatarImagePath);
+        _avatarPreview = AvatarService.FromFileOrDefault(_avatarImagePath);
         _selectedResolution = UserSettings.AvailableResolutions.FirstOrDefault(r =>
             r.Width == current.WindowWidth && r.Height == current.WindowHeight)
             ?? UserSettings.AvailableResolutions[0];
@@ -115,7 +114,7 @@ public sealed class SettingsViewModel : ViewModelBase
             SavePng(croppedSquare, targetPath);
 
             AvatarImagePath = targetPath;
-            AvatarPreview = LoadBitmapSafe(targetPath);
+            AvatarPreview = AvatarService.FromFileOrDefault(targetPath);
             StatusMessage = "Фото загружено и обрезано.";
         }
         catch (Exception ex)
@@ -165,7 +164,6 @@ public sealed class SettingsViewModel : ViewModelBase
         if (srcWidth <= 0 || srcHeight <= 0)
             throw new InvalidOperationException("Некорректный размер изображения.");
 
-        // Масштабируем так, чтобы меньшая сторона стала равна targetSize, затем режем центр targetSize x targetSize
         double scale = (double)targetSize / Math.Min(srcWidth, srcHeight);
         var scaled = new TransformedBitmap(original, new ScaleTransform(scale, scale));
         scaled.Freeze();
@@ -188,26 +186,5 @@ public sealed class SettingsViewModel : ViewModelBase
         encoder.Frames.Add(BitmapFrame.Create(source));
         using var stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
         encoder.Save(stream);
-    }
-
-    private static BitmapImage? LoadBitmapSafe(string? path)
-    {
-        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
-            return null;
-
-        try
-        {
-            var bmp = new BitmapImage();
-            bmp.BeginInit();
-            bmp.CacheOption = BitmapCacheOption.OnLoad;
-            bmp.UriSource = new Uri(path, UriKind.Absolute);
-            bmp.EndInit();
-            bmp.Freeze();
-            return bmp;
-        }
-        catch
-        {
-            return null;
-        }
     }
 }

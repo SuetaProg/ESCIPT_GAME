@@ -4,18 +4,19 @@ using ChessGame.Core.Services.Audio;
 using ChessGame.Core.Services.GameModes;
 using ReactiveUI;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using System.Runtime.Intrinsics.Arm;
-using System.Text;
-using System.Text.Unicode;
+using System.Windows.Media.Imaging;
 
 namespace ChessGame.App.ViewModels;
 
 public sealed class GameViewModel : ViewModelBase
 {
+    private const string DefaultAvatarPackUri = "pack://application:,,,/ChessGame.App;component/Assets/default-avatar.png";
+
     private readonly IGameSession _session;
     private readonly IAudioService _audioService;
     private readonly Action? _navigateToLobby;
@@ -47,12 +48,22 @@ public sealed class GameViewModel : ViewModelBase
         IGameSession session,
         IAudioService audioService,
         Action? navigateToLobby = null,
-        IScheduler? mainScheduler = null)
+        IScheduler? mainScheduler = null,
+        string? opponentNickname = null,
+        string? opponentBio = null,
+        string? opponentAvatarBase64 = null)
     {
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
         _navigateToLobby = navigateToLobby;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
+
+        IsNetworkGame = _session.LocalPlayerColor.HasValue;
+        OpponentNickname = IsNetworkGame
+            ? (string.IsNullOrWhiteSpace(opponentNickname) ? "Соперник" : opponentNickname.Trim())
+            : string.Empty;
+        OpponentBio = IsNetworkGame ? (opponentBio ?? string.Empty).Trim() : string.Empty;
+        OpponentAvatar = IsNetworkGame ? ResolveOpponentAvatar(opponentAvatarBase64) : null;
 
         _isFlipped = _session.LocalPlayerColor == PieceColor.Black;
 
@@ -101,7 +112,6 @@ public sealed class GameViewModel : ViewModelBase
                 if (_session.LocalPlayerColor is null)
                     return t.Item3;
 
-                // return t.Item2 ? $"Ваш ход ({t.Item3.ToLowerInvariant()})" : "Ожидание хода соперника...";
                 return t.Item2 ? $"Ваш ход ({(t.Item3 ?? "Белые").ToLowerInvariant()})" : "Ожидание хода соперника...";
             })
             .ToProperty(this, x => x.TurnIndicatorText, scheduler: _mainScheduler)
@@ -169,6 +179,11 @@ public sealed class GameViewModel : ViewModelBase
         SyncBoardFromSession();
         FeedbackMessage = ActiveColorText;
     }
+
+    public bool IsNetworkGame { get; }
+    public string OpponentNickname { get; }
+    public string OpponentBio { get; }
+    public BitmapImage? OpponentAvatar { get; }
 
     public ObservableCollection<CellViewModel> Cells { get; } = new();
     public ObservableCollection<string> MoveHistory { get; } = new();
@@ -240,6 +255,49 @@ public sealed class GameViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> NewGameCommand { get; }
     public ReactiveCommand<Unit, Unit> FlipBoardCommand { get; }
     public ReactiveCommand<Unit, Unit> BackToMenuCommand { get; }
+
+    private static BitmapImage? ResolveOpponentAvatar(string? base64)
+    {
+        if (!string.IsNullOrWhiteSpace(base64))
+        {
+            try
+            {
+                byte[] bytes = Convert.FromBase64String(base64);
+                var image = new BitmapImage();
+                using var ms = new MemoryStream(bytes);
+                image.BeginInit();
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.StreamSource = ms;
+                image.EndInit();
+                image.Freeze();
+                return image;
+            }
+            catch
+            {
+                // Переходим к изображению по умолчанию
+            }
+        }
+
+        return TryLoadDefaultAvatar();
+    }
+
+    private static BitmapImage? TryLoadDefaultAvatar()
+    {
+        try
+        {
+            var image = new BitmapImage();
+            image.BeginInit();
+            image.CacheOption = BitmapCacheOption.OnLoad;
+            image.UriSource = new Uri(DefaultAvatarPackUri, UriKind.Absolute);
+            image.EndInit();
+            image.Freeze();
+            return image;
+        }
+        catch
+        {
+            return null;
+        }
+    }
 
     private void InitializeCells()
     {

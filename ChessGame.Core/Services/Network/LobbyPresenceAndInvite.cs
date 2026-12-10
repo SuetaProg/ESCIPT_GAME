@@ -220,12 +220,12 @@ public static class LanLobbyPresenceService
             else if (string.Equals(packet.Type, PacketTypeInvite, StringComparison.Ordinal) && packet.Invite is not null)
             {
                 GameInviteMessage invite = packet.Invite;
-                string resolvedFromIp = string.IsNullOrWhiteSpace(invite.FromIp) || invite.FromIp == "127.0.0.1"
+                string replyIp = !string.IsNullOrWhiteSpace(senderIp) && senderIp != "127.0.0.1"
                     ? senderIp
-                    : invite.FromIp;
+                    : (!string.IsNullOrWhiteSpace(invite.FromIp) ? invite.FromIp : senderIp);
 
                 int replyPort = invite.ReplyPort is > 0 and <= 65535 ? invite.ReplyPort : PresencePort;
-                GameInviteMessage normalizedInvite = invite with { FromIp = resolvedFromIp };
+                GameInviteMessage normalizedInvite = invite with { FromIp = replyIp };
 
                 _ = Task.Run(async () =>
                 {
@@ -246,7 +246,7 @@ public static class LanLobbyPresenceService
                         ResponderNickname: localProfile.Nickname);
 
                     await SendInviteResponseAsync(
-                        targetIp: resolvedFromIp,
+                        targetIp: replyIp,
                         targetPort: replyPort,
                         response: response,
                         ct: ct).ConfigureAwait(false);

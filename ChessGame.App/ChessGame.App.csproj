@@ -1,11 +1,19 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<ItemGroup>
+	  <None Remove="Assets\default-avatar.png" />
+	</ItemGroup>
+
+	<ItemGroup>
 		<ProjectReference Include="..\ChessGame.Core\ChessGame.Core.csproj" />
 	</ItemGroup>
 
 	<ItemGroup>
 		<PackageReference Include="ReactiveUI.WPF" Version="20.1.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Assets\default-avatar.png" />
 	</ItemGroup>
 
 	<PropertyGroup>
