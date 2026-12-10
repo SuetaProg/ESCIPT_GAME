@@ -11,6 +11,7 @@ public sealed class LobbyViewModel : ViewModelBase
     private readonly Func<Task> _startLocalGame;
     private readonly Func<int, CancellationToken, Task>? _hostNetworkGame;
     private readonly Func<string, int, CancellationToken, Task>? _joinNetworkGame;
+    private readonly Action? _openSettings;
 
     private string _hostIpAddress = "127.0.0.1";
     private int _port = 5000;
@@ -22,11 +23,13 @@ public sealed class LobbyViewModel : ViewModelBase
         Func<Task> startLocalGame,
         Func<int, CancellationToken, Task>? hostNetworkGame = null,
         Func<string, int, CancellationToken, Task>? joinNetworkGame = null,
+        Action? openSettings = null,
         IScheduler? mainScheduler = null)
     {
         _startLocalGame = startLocalGame ?? throw new ArgumentNullException(nameof(startLocalGame));
         _hostNetworkGame = hostNetworkGame;
         _joinNetworkGame = joinNetworkGame;
+        _openSettings = openSettings;
 
         IScheduler scheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
@@ -36,11 +39,13 @@ public sealed class LobbyViewModel : ViewModelBase
         StartLocalGameCommand = ReactiveCommand.CreateFromTask(StartLocalGameAsync, canStart, scheduler);
         HostNetworkGameCommand = ReactiveCommand.CreateFromTask(HostNetworkGameAsync, canStart, scheduler);
         JoinNetworkGameCommand = ReactiveCommand.CreateFromTask(JoinNetworkGameAsync, canStart, scheduler);
+        OpenSettingsCommand = ReactiveCommand.Create(() => _openSettings?.Invoke(), canStart, scheduler);
         CancelConnectingCommand = ReactiveCommand.Create(CancelConnecting, canCancel, scheduler);
 
         StartLocalGameCommand.ThrownExceptions
             .Merge(HostNetworkGameCommand.ThrownExceptions)
             .Merge(JoinNetworkGameCommand.ThrownExceptions)
+            .Merge(OpenSettingsCommand.ThrownExceptions)
             .ObserveOn(scheduler)
             .Subscribe(ex =>
             {
@@ -77,6 +82,7 @@ public sealed class LobbyViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> StartLocalGameCommand { get; }
     public ReactiveCommand<Unit, Unit> HostNetworkGameCommand { get; }
     public ReactiveCommand<Unit, Unit> JoinNetworkGameCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenSettingsCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelConnectingCommand { get; }
 
     private async Task StartLocalGameAsync()

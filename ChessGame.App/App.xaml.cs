@@ -13,13 +13,29 @@ public partial class App : Application
     {
         base.OnStartup(e);
 
-        IAudioService audioService = new WpfAudioService();
-        _mainViewModel = new MainViewModel(audioService);
+        var settingsService = new SettingsService();
+        UserSettings initialSettings = settingsService.Load();
 
         var mainWindow = new MainWindow
         {
-            DataContext = _mainViewModel
+            Width = initialSettings.WindowWidth,
+            Height = initialSettings.WindowHeight
         };
+
+        IAudioService audioService = new WpfAudioService();
+        _mainViewModel = new MainViewModel(
+            audioService,
+            settingsService: settingsService,
+            applyWindowSize: (width, height) =>
+            {
+                if (mainWindow.WindowState == WindowState.Maximized)
+                    mainWindow.WindowState = WindowState.Normal;
+
+                mainWindow.Width = width;
+                mainWindow.Height = height;
+            });
+
+        mainWindow.DataContext = _mainViewModel;
         mainWindow.Show();
     }
 
@@ -29,4 +45,3 @@ public partial class App : Application
         base.OnExit(e);
     }
 }
-

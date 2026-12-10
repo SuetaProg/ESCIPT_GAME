@@ -15,6 +15,9 @@
         <DataTemplate DataType="{x:Type vm:GameViewModel}">
             <views:GameView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
+            <views:SettingsView/>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>

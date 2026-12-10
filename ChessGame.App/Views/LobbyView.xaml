@@ -27,6 +27,9 @@
                     Width="250" Height="40" Margin="0,0,0,10"/>
             <Button Content="Подключиться к сетевой игре"
                     Command="{Binding JoinNetworkGameCommand}"
+                    Width="250" Height="40" Margin="0,0,0,10"/>
+            <Button Content="Настройки"
+                    Command="{Binding OpenSettingsCommand}"
                     Width="250" Height="40"/>
         </StackPanel>
 

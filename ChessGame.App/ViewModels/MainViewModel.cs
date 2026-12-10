@@ -1,6 +1,7 @@
 using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using ChessGame.App.Services;
 using ChessGame.Core.Services.Audio;
 using ChessGame.Core.Services.GameModes;
 using ReactiveUI;
@@ -10,6 +11,8 @@ namespace ChessGame.App.ViewModels;
 public sealed class MainViewModel : ViewModelBase
 {
     private readonly IAudioService _audioService;
+    private readonly SettingsService _settingsService;
+    private readonly Action<int, int>? _applyWindowSize;
     private readonly IScheduler _mainScheduler;
     private ViewModelBase _currentViewModel;
 
@@ -19,9 +22,13 @@ public sealed class MainViewModel : ViewModelBase
         IAudioService audioService,
         Func<int, CancellationToken, Task<IGameSession>>? hostSessionFactory = null,
         Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory = null,
+        SettingsService? settingsService = null,
+        Action<int, int>? applyWindowSize = null,
         IScheduler? mainScheduler = null)
     {
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
+        _settingsService = settingsService ?? new SettingsService();
+        _applyWindowSize = applyWindowSize;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
         Func<int, CancellationToken, Task>? hostHandler = hostSessionFactory is null
@@ -40,7 +47,7 @@ public sealed class MainViewModel : ViewModelBase
                 await StartGameSessionAsync(session, ct);
             };
 
-        Lobby = new LobbyViewModel(StartLocalGameAsync, hostHandler, joinHandler, _mainScheduler)
+        Lobby = new LobbyViewModel(StartLocalGameAsync, hostHandler, joinHandler, OpenSettings, _mainScheduler)
             .DisposeWith(Disposables);
 
         _currentViewModel = Lobby;
@@ -49,6 +56,7 @@ public sealed class MainViewModel : ViewModelBase
             .Select(vm => vm switch
             {
                 GameViewModel => "Шахматы — Партия",
+                SettingsViewModel => "Шахматы — Настройки",
                 _ => "Шахматы — Главное меню"
             })
             .ToProperty(this, x => x.WindowTitle, scheduler: _mainScheduler)
@@ -79,18 +87,30 @@ public sealed class MainViewModel : ViewModelBase
         SwitchTo(gameVm);
     }
 
+    public void OpenSettings()
+    {
+        var settingsVm = new SettingsViewModel(
+            _settingsService,
+            _applyWindowSize,
+            NavigateToLobby,
+            _mainScheduler);
+        SwitchTo(settingsVm);
+    }
+
     public void NavigateToLobby() => SwitchTo(Lobby);
 
     private void SwitchTo(ViewModelBase nextViewModel)
     {
         if (ReferenceEquals(_currentViewModel, nextViewModel)) return;
-        if (_currentViewModel is GameViewModel oldGame) oldGame.Dispose();
+        if (_currentViewModel is IDisposable oldDisposable && !ReferenceEquals(_currentViewModel, Lobby))
+            oldDisposable.Dispose();
         CurrentViewModel = nextViewModel;
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing && _currentViewModel is GameViewModel activeGame) activeGame.Dispose();
+        if (disposing && _currentViewModel is IDisposable activeDisposable && !ReferenceEquals(_currentViewModel, Lobby))
+            activeDisposable.Dispose();
         base.Dispose(disposing);
     }
 }

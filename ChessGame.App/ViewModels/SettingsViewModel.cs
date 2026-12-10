@@ -1,0 +1,213 @@
+﻿using System.IO;
+using System.Reactive;
+using System.Reactive.Concurrency;
+using System.Reactive.Linq;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
+using ChessGame.App.Services;
+using Microsoft.Win32;
+using ReactiveUI;
+
+namespace ChessGame.App.ViewModels;
+
+public sealed class SettingsViewModel : ViewModelBase
+{
+    private const int AvatarSizePx = 256;
+
+    private readonly SettingsService _settingsService;
+    private readonly Action<int, int>? _applyWindowSize;
+    private readonly Action? _navigateBack;
+
+    private string _accountName;
+    private string _bio;
+    private string? _avatarImagePath;
+    private BitmapImage? _avatarPreview;
+    private ScreenResolutionOption _selectedResolution;
+    private string _statusMessage = string.Empty;
+
+    public SettingsViewModel(
+        SettingsService settingsService,
+        Action<int, int>? applyWindowSize = null,
+        Action? navigateBack = null,
+        IScheduler? mainScheduler = null)
+    {
+        _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _applyWindowSize = applyWindowSize;
+        _navigateBack = navigateBack;
+
+        IScheduler scheduler = mainScheduler ?? RxApp.MainThreadScheduler;
+        UserSettings current = _settingsService.Load();
+
+        _accountName = current.AccountName;
+        _bio = current.Bio;
+        _avatarImagePath = current.AvatarImagePath;
+        _avatarPreview = LoadBitmapSafe(_avatarImagePath);
+        _selectedResolution = UserSettings.AvailableResolutions.FirstOrDefault(r =>
+            r.Width == current.WindowWidth && r.Height == current.WindowHeight)
+            ?? UserSettings.AvailableResolutions[0];
+
+        ChooseAvatarCommand = ReactiveCommand.Create(ChooseAndCropAvatar, outputScheduler: scheduler);
+        SaveCommand = ReactiveCommand.Create(SaveSettings, outputScheduler: scheduler);
+        BackCommand = ReactiveCommand.Create(() => _navigateBack?.Invoke(), outputScheduler: scheduler);
+    }
+
+    public IReadOnlyList<ScreenResolutionOption> Resolutions => UserSettings.AvailableResolutions;
+
+    public string AccountName
+    {
+        get => _accountName;
+        set => this.RaiseAndSetIfChanged(ref _accountName, value);
+    }
+
+    public string Bio
+    {
+        get => _bio;
+        set => this.RaiseAndSetIfChanged(ref _bio, value);
+    }
+
+    public string? AvatarImagePath
+    {
+        get => _avatarImagePath;
+        private set => this.RaiseAndSetIfChanged(ref _avatarImagePath, value);
+    }
+
+    public BitmapImage? AvatarPreview
+    {
+        get => _avatarPreview;
+        private set => this.RaiseAndSetIfChanged(ref _avatarPreview, value);
+    }
+
+    public ScreenResolutionOption SelectedResolution
+    {
+        get => _selectedResolution;
+        set => this.RaiseAndSetIfChanged(ref _selectedResolution, value);
+    }
+
+    public string StatusMessage
+    {
+        get => _statusMessage;
+        private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
+    }
+
+    public ReactiveCommand<Unit, Unit> ChooseAvatarCommand { get; }
+    public ReactiveCommand<Unit, Unit> SaveCommand { get; }
+    public ReactiveCommand<Unit, Unit> BackCommand { get; }
+
+    private void ChooseAndCropAvatar()
+    {
+        var dialog = new OpenFileDialog
+        {
+            Title = "Выберите изображение для профиля",
+            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|Все файлы (*.*)|*.*"
+        };
+
+        if (dialog.ShowDialog() != true)
+            return;
+
+        try
+        {
+            string targetPath = GetAvatarOutputPath();
+            string? dir = Path.GetDirectoryName(targetPath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+
+            BitmapSource croppedSquare = ScaleAndCropCenterSquare(dialog.FileName, AvatarSizePx);
+            SavePng(croppedSquare, targetPath);
+
+            AvatarImagePath = targetPath;
+            AvatarPreview = LoadBitmapSafe(targetPath);
+            StatusMessage = "Фото загружено и обрезано.";
+        }
+        catch (Exception ex)
+        {
+            StatusMessage = $"Не удалось обработать фото: {ex.Message}";
+        }
+    }
+
+    private void SaveSettings()
+    {
+        string cleanName = string.IsNullOrWhiteSpace(_accountName)
+            ? "Игрок"
+            : _accountName.Trim();
+
+        var updated = new UserSettings
+        {
+            AccountName = cleanName,
+            Bio = _bio ?? string.Empty,
+            AvatarImagePath = _avatarImagePath,
+            WindowWidth = _selectedResolution.Width,
+            WindowHeight = _selectedResolution.Height
+        };
+
+        _settingsService.Save(updated);
+        AccountName = cleanName;
+        _applyWindowSize?.Invoke(updated.WindowWidth, updated.WindowHeight);
+        StatusMessage = "Настройки сохранены.";
+    }
+
+    private static string GetAvatarOutputPath()
+    {
+        string appData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        return Path.Combine(appData, "ChessGame", "avatar.png");
+    }
+
+    private static BitmapSource ScaleAndCropCenterSquare(string sourcePath, int targetSize)
+    {
+        var original = new BitmapImage();
+        original.BeginInit();
+        original.CacheOption = BitmapCacheOption.OnLoad;
+        original.UriSource = new Uri(sourcePath, UriKind.Absolute);
+        original.EndInit();
+        original.Freeze();
+
+        int srcWidth = original.PixelWidth;
+        int srcHeight = original.PixelHeight;
+        if (srcWidth <= 0 || srcHeight <= 0)
+            throw new InvalidOperationException("Некорректный размер изображения.");
+
+        // Масштабируем так, чтобы меньшая сторона стала равна targetSize, затем режем центр targetSize x targetSize
+        double scale = (double)targetSize / Math.Min(srcWidth, srcHeight);
+        var scaled = new TransformedBitmap(original, new ScaleTransform(scale, scale));
+        scaled.Freeze();
+
+        int scaledWidth = scaled.PixelWidth;
+        int scaledHeight = scaled.PixelHeight;
+        int offsetX = Math.Max(0, (scaledWidth - targetSize) / 2);
+        int offsetY = Math.Max(0, (scaledHeight - targetSize) / 2);
+        int cropWidth = Math.Min(targetSize, scaledWidth);
+        int cropHeight = Math.Min(targetSize, scaledHeight);
+
+        var cropped = new CroppedBitmap(scaled, new System.Windows.Int32Rect(offsetX, offsetY, cropWidth, cropHeight));
+        cropped.Freeze();
+        return cropped;
+    }
+
+    private static void SavePng(BitmapSource source, string outputPath)
+    {
+        var encoder = new PngBitmapEncoder();
+        encoder.Frames.Add(BitmapFrame.Create(source));
+        using var stream = new FileStream(outputPath, FileMode.Create, FileAccess.Write);
+        encoder.Save(stream);
+    }
+
+    private static BitmapImage? LoadBitmapSafe(string? path)
+    {
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
+            return null;
+
+        try
+        {
+            var bmp = new BitmapImage();
+            bmp.BeginInit();
+            bmp.CacheOption = BitmapCacheOption.OnLoad;
+            bmp.UriSource = new Uri(path, UriKind.Absolute);
+            bmp.EndInit();
+            bmp.Freeze();
+            return bmp;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
