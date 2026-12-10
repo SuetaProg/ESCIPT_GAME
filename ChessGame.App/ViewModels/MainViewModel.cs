@@ -12,6 +12,8 @@ public sealed class MainViewModel : ViewModelBase
 {
     private readonly IAudioService _audioService;
     private readonly SettingsService _settingsService;
+    private readonly Func<int, CancellationToken, Task<IGameSession>>? _hostSessionFactory;
+    private readonly Func<string, int, CancellationToken, Task<IGameSession>>? _joinSessionFactory;
     private readonly Action<int, int>? _applyWindowSize;
     private readonly IScheduler _mainScheduler;
     private ViewModelBase _currentViewModel;
@@ -27,27 +29,13 @@ public sealed class MainViewModel : ViewModelBase
         IScheduler? mainScheduler = null)
     {
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
+        _hostSessionFactory = hostSessionFactory;
+        _joinSessionFactory = joinSessionFactory;
         _settingsService = settingsService ?? new SettingsService();
         _applyWindowSize = applyWindowSize;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
-        Func<int, CancellationToken, Task>? hostHandler = hostSessionFactory is null
-            ? null
-            : async (port, ct) =>
-            {
-                var session = await hostSessionFactory(port, ct);
-                await StartGameSessionAsync(session, ct);
-            };
-
-        Func<string, int, CancellationToken, Task>? joinHandler = joinSessionFactory is null
-            ? null
-            : async (ip, port, ct) =>
-            {
-                var session = await joinSessionFactory(ip, port, ct);
-                await StartGameSessionAsync(session, ct);
-            };
-
-        Lobby = new LobbyViewModel(StartLocalGameAsync, hostHandler, joinHandler, OpenSettings, _mainScheduler)
+        Lobby = new LobbyViewModel(StartLocalGameAsync, OpenNetworkLobby, OpenSettings, _mainScheduler)
             .DisposeWith(Disposables);
 
         _currentViewModel = Lobby;
@@ -57,6 +45,7 @@ public sealed class MainViewModel : ViewModelBase
             {
                 GameViewModel => "Шахматы — Партия",
                 SettingsViewModel => "Шахматы — Настройки",
+                NetworkLobbyViewModel => "Шахматы — Сетевая игра",
                 _ => "Шахматы — Главное меню"
             })
             .ToProperty(this, x => x.WindowTitle, scheduler: _mainScheduler)
@@ -85,6 +74,32 @@ public sealed class MainViewModel : ViewModelBase
         await session.StartAsync(cancellationToken);
         var gameVm = new GameViewModel(session, _audioService, NavigateToLobby, _mainScheduler);
         SwitchTo(gameVm);
+    }
+
+    public void OpenNetworkLobby()
+    {
+        Func<int, CancellationToken, Task>? hostHandler = _hostSessionFactory is null
+            ? null
+            : async (port, ct) =>
+            {
+                IGameSession session = await _hostSessionFactory(port, ct);
+                await StartGameSessionAsync(session, ct);
+            };
+
+        Func<string, int, CancellationToken, Task>? joinHandler = _joinSessionFactory is null
+            ? null
+            : async (ip, port, ct) =>
+            {
+                IGameSession session = await _joinSessionFactory(ip, port, ct);
+                await StartGameSessionAsync(session, ct);
+            };
+
+        var networkVm = new NetworkLobbyViewModel(
+            hostHandler,
+            joinHandler,
+            NavigateToLobby,
+            _mainScheduler);
+        SwitchTo(networkVm);
     }
 
     public void OpenSettings()

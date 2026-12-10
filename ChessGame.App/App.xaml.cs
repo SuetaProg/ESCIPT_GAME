@@ -2,6 +2,7 @@ using System.Windows;
 using ChessGame.App.Services;
 using ChessGame.App.ViewModels;
 using ChessGame.Core.Services.Audio;
+using ChessGame.Core.Services.GameModes;
 
 namespace ChessGame.App;
 
@@ -22,9 +23,14 @@ public partial class App : Application
             Height = initialSettings.WindowHeight
         };
 
+        Func<int, CancellationToken, Task<IGameSession>>? hostSessionFactory = null;
+        Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory = null;
+
         IAudioService audioService = new WpfAudioService();
         _mainViewModel = new MainViewModel(
             audioService,
+            hostSessionFactory: hostSessionFactory,
+            joinSessionFactory: joinSessionFactory,
             settingsService: settingsService,
             applyWindowSize: (width, height) =>
             {

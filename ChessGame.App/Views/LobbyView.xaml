@@ -13,10 +13,8 @@
              Margin="28"
              HorizontalAlignment="Center"
              VerticalAlignment="Center">
-        <Grid Width="640" Margin="20">
+        <Grid Width="560" Margin="20">
             <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
                 <RowDefinition Height="Auto"/>
@@ -29,38 +27,14 @@
                 <Button Content="Играть 1 на 1 (один ПК)"
                         Command="{Binding StartLocalGameCommand}"
                         Width="260" Height="42" Margin="0,0,0,10"/>
-                <Button Content="Создать сетевую игру (хост)"
-                        Command="{Binding HostNetworkGameCommand}"
-                        Width="260" Height="42" Margin="0,0,0,10"/>
-                <Button Content="Подключиться к сетевой игре"
-                        Command="{Binding JoinNetworkGameCommand}"
+                <Button Content="Сетевая игра"
+                        Command="{Binding OpenNetworkLobbyCommand}"
                         Width="260" Height="42" Margin="0,0,0,10"/>
                 <Button Content="Настройки"
                         Command="{Binding OpenSettingsCommand}"
                         Width="260" Height="42"/>
             </StackPanel>
 
-            <StackPanel Grid.Row="2" HorizontalAlignment="Center" Margin="0,0,0,20"
-                        IsEnabled="{Binding IsConnecting, Converter={StaticResource BoolToInverseConverter}}">
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,8">
-                    <TextBlock Text="IP: " Width="30" VerticalAlignment="Center"/>
-                    <TextBox Text="{Binding HostIpAddress, UpdateSourceTrigger=PropertyChanged}" Width="130" Margin="0,0,10,0"/>
-                    <TextBlock Text="Порт: " Width="45" VerticalAlignment="Center"/>
-                    <TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}" Width="65"/>
-                </StackPanel>
-                <Button Content="Отменить подключение"
-                        Command="{Binding CancelConnectingCommand}"
-                        Width="190" Height="32"
-                        IsEnabled="{Binding IsConnecting}"/>
-            </StackPanel>
-
-            <TextBlock Grid.Row="3" Text="{Binding StatusMessage}"
-                       HorizontalAlignment="Center" Foreground="Gray" TextWrapping="Wrap"
-                       MaxWidth="520" Margin="0,0,0,14"/>
-
-            <ProgressBar Grid.Row="4" HorizontalAlignment="Center" Width="320" Height="20"
-                         IsIndeterminate="{Binding IsConnecting}"
-                         Visibility="{Binding IsConnecting, Converter={StaticResource BoolToVisibilityConverter}}"/>
         </Grid>
     </Viewbox>
 </UserControl>

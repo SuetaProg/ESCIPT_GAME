@@ -18,6 +18,9 @@
         <DataTemplate DataType="{x:Type vm:SettingsViewModel}">
             <views:SettingsView/>
         </DataTemplate>
+        <DataTemplate DataType="{x:Type vm:NetworkLobbyViewModel}">
+            <views:NetworkLobbyView/>
+        </DataTemplate>
     </Window.Resources>
 
     <Grid>
