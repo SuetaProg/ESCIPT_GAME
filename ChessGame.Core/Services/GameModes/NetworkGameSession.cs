@@ -84,6 +84,9 @@ public sealed class NetworkSession : IGameSession
             {
                 _listener = new TcpListener(IPAddress.Any, _port);
                 _listener.Start();
+
+                _ = Task.Run(() => LanDiscovery.AdvertiseAsync(_port, _cts.Token));
+
                 _client = await _listener.AcceptTcpClientAsync(cancellationToken).ConfigureAwait(false);
             }
             else
