@@ -73,7 +73,6 @@ public sealed class NetworkSession : IGameSession
     }
 
     // Ìועמהû
-    // Start
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
