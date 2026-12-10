@@ -1,21 +1,32 @@
+using System.IO;
+using System.Net;
+using System.Net.Sockets;
 using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
 using ChessGame.Core.Services.Audio;
 using ChessGame.Core.Services.GameModes;
+using ChessGame.Core.Services.Network;
 using ReactiveUI;
 
 namespace ChessGame.App.ViewModels;
 
 public sealed class MainViewModel : ViewModelBase
 {
+    private const int NetworkAvatarSizePx = 96;
+    private const int NetworkAvatarJpegQuality = 75;
+    private const int MaxAvatarBase64Chars = 28_000;
+
     private readonly IAudioService _audioService;
     private readonly SettingsService _settingsService;
     private readonly Func<int, CancellationToken, Task<IGameSession>>? _hostSessionFactory;
     private readonly Func<string, int, CancellationToken, Task<IGameSession>>? _joinSessionFactory;
     private readonly Action<int, int>? _applyWindowSize;
     private readonly IScheduler _mainScheduler;
+    private readonly string _machinePlayerId = $"{Environment.MachineName}-{Environment.UserName}-{Guid.NewGuid().ToString("N")[..8]}";
     private ViewModelBase _currentViewModel;
 
     private readonly ObservableAsPropertyHelper<string> _windowTitle;
@@ -98,8 +109,112 @@ public sealed class MainViewModel : ViewModelBase
             hostHandler,
             joinHandler,
             NavigateToLobby,
-            _mainScheduler);
+            _mainScheduler,
+            BuildLocalLobbyProfile);
         SwitchTo(networkVm);
+    }
+
+    private LobbyPlayerProfile BuildLocalLobbyProfile()
+    {
+        string nickname = "Игрок";
+        string bio = string.Empty;
+        string? avatarBase64 = null;
+
+        try
+        {
+            var settings = _settingsService.Load();
+            if (!string.IsNullOrWhiteSpace(settings.AccountName))
+                nickname = settings.AccountName.Trim();
+
+            bio = settings.Bio ?? string.Empty;
+
+            string? avatarPath = !string.IsNullOrWhiteSpace(settings.AvatarImagePath) && File.Exists(settings.AvatarImagePath)
+                ? settings.AvatarImagePath
+                : Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "ChessGame",
+                    "avatar.png");
+
+            avatarBase64 = EncodeAvatarForNetwork(avatarPath);
+        }
+        catch
+        {
+            // При ошибке чтения настроек оставляем значения по умолчанию
+        }
+
+        return new LobbyPlayerProfile(
+            PlayerId: _machinePlayerId,
+            Nickname: nickname,
+            Bio: bio,
+            AvatarBase64: avatarBase64,
+            Ip: GetLocalIPv4(),
+            GamePort: 5055,
+            IsHostReady: true,
+            LastSeenUtc: DateTime.UtcNow);
+    }
+
+    private static string? EncodeAvatarForNetwork(string? avatarPath)
+    {
+        if (string.IsNullOrWhiteSpace(avatarPath) || !File.Exists(avatarPath))
+            return null;
+
+        try
+        {
+            var original = new BitmapImage();
+            original.BeginInit();
+            original.CacheOption = BitmapCacheOption.OnLoad;
+            original.UriSource = new Uri(avatarPath, UriKind.Absolute);
+            original.EndInit();
+            original.Freeze();
+
+            if (original.PixelWidth <= 0 || original.PixelHeight <= 0)
+                return null;
+
+            double scale = (double)NetworkAvatarSizePx / Math.Max(original.PixelWidth, original.PixelHeight);
+            BitmapSource frame = scale < 1.0
+                ? CreateFrozenScaledBitmap(original, scale)
+                : original;
+
+            var encoder = new JpegBitmapEncoder { QualityLevel = NetworkAvatarJpegQuality };
+            encoder.Frames.Add(BitmapFrame.Create(frame));
+
+            using var ms = new MemoryStream();
+            encoder.Save(ms);
+            string base64 = Convert.ToBase64String(ms.ToArray());
+
+            return base64.Length <= MaxAvatarBase64Chars ? base64 : null;
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    private static BitmapSource CreateFrozenScaledBitmap(BitmapSource source, double scale)
+    {
+        var scaled = new TransformedBitmap(source, new ScaleTransform(scale, scale));
+        scaled.Freeze();
+        return scaled;
+    }
+
+    private static string GetLocalIPv4()
+    {
+        try
+        {
+            foreach (var ip in Dns.GetHostEntry(Dns.GetHostName()).AddressList)
+            {
+                if (ip.AddressFamily == AddressFamily.InterNetwork && !IPAddress.IsLoopback(ip))
+                {
+                    return ip.ToString();
+                }
+            }
+        }
+        catch
+        {
+            // Fallback на loopback
+        }
+
+        return "127.0.0.1";
     }
 
     public void OpenSettings()
