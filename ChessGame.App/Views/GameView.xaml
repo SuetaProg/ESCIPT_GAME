@@ -247,6 +247,9 @@
                             <DataTrigger Binding="{Binding IsInCheck}" Value="True">
                                 <Setter TargetName="CheckLayer" Property="Opacity" Value="1"/>
                             </DataTrigger>
+                            <DataTrigger Binding="{Binding IsPieceHiddenForAnimation}" Value="True">
+                                <Setter TargetName="PieceImage" Property="Opacity" Value="0"/>
+                            </DataTrigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
@@ -362,6 +365,24 @@
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
+
+                            <!-- Слой плавного перемещения фигуры -->
+                            <Canvas x:Name="AnimationCanvas"
+                                    Width="480"
+                                    Height="480"
+                                    IsHitTestVisible="False">
+                                <Image x:Name="AnimatedPieceImage"
+                                       Width="48"
+                                       Height="48"
+                                       Stretch="Uniform"
+                                       Visibility="Collapsed"
+                                       SnapsToDevicePixels="True"
+                                       UseLayoutRounding="True">
+                                    <Image.RenderTransform>
+                                        <TranslateTransform x:Name="PieceTranslateTransform" X="0" Y="0"/>
+                                    </Image.RenderTransform>
+                                </Image>
+                            </Canvas>
                         </Grid>
                     </Border>
                 </Grid>

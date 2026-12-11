@@ -17,6 +17,7 @@ public sealed class CellViewModel : ViewModelBase
     private bool _isCaptureTarget;
     private bool _isLastMove;
     private bool _isInCheck;
+    private bool _isPieceHiddenForAnimation;
     private BitmapImage? _pieceImage;
 
     public CellViewModel(Position position)
@@ -85,6 +86,12 @@ public sealed class CellViewModel : ViewModelBase
     {
         get => _isInCheck;
         set => this.RaiseAndSetIfChanged(ref _isInCheck, value);
+    }
+
+    public bool IsPieceHiddenForAnimation
+    {
+        get => _isPieceHiddenForAnimation;
+        set => this.RaiseAndSetIfChanged(ref _isPieceHiddenForAnimation, value);
     }
 
     public bool HasPiece => _pieceType.HasValue;

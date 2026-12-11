@@ -13,6 +13,11 @@ using System.Windows.Media.Imaging;
 
 namespace ChessGame.App.ViewModels;
 
+public sealed record PieceMoveAnimationRequest(
+    Move Move,
+    BitmapImage? PieceImage,
+    bool WasCapture);
+
 public sealed class GameViewModel : ViewModelBase
 {
     private const string DefaultAvatarPackUri = "pack://application:,,,/ChessGame.App;component/Assets/default-avatar.png";
@@ -43,6 +48,8 @@ public sealed class GameViewModel : ViewModelBase
     private readonly ObservableAsPropertyHelper<string> _gameStatusBanner;
     private readonly ObservableAsPropertyHelper<string> _gameResultTitle;
     private readonly ObservableAsPropertyHelper<string> _gameResultDescription;
+
+    public event Action<PieceMoveAnimationRequest>? MoveAnimationRequested;
 
     public GameViewModel(
         IGameSession session,
@@ -255,6 +262,14 @@ public sealed class GameViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> NewGameCommand { get; }
     public ReactiveCommand<Unit, Unit> FlipBoardCommand { get; }
     public ReactiveCommand<Unit, Unit> BackToMenuCommand { get; }
+
+    public void CompleteMoveAnimation(Position targetPos)
+    {
+        if (_cellMap.TryGetValue(targetPos, out CellViewModel? cell))
+        {
+            cell.IsPieceHiddenForAnimation = false;
+        }
+    }
 
     private static BitmapImage? ResolveOpponentAvatar(string? base64)
     {
@@ -502,13 +517,24 @@ public sealed class GameViewModel : ViewModelBase
 
     private void OnMoveApplied(Move move)
     {
+        BitmapImage? movingImage = _cellMap.TryGetValue(move.From, out CellViewModel? fromCell)
+            ? fromCell.PieceImage
+            : null;
+        bool wasCapture = _session.LastMoveWasCapture;
+
         ClearSelection();
         SyncBoardFromSession();
+
+        if (movingImage is not null && _cellMap.TryGetValue(move.To, out CellViewModel? toCell))
+        {
+            toCell.IsPieceHiddenForAnimation = true;
+            MoveAnimationRequested?.Invoke(new PieceMoveAnimationRequest(move, movingImage, wasCapture));
+        }
 
         PieceColor moverColor = ActiveColor.Opponent();
         int fullMoveNumber = (_session.MoveHistory.Count + 1) / 2;
         string colorLabel = moverColor == PieceColor.White ? "Белые" : "Чёрные";
-        string separator = _session.LastMoveWasCapture ? "×" : "→";
+        string separator = wasCapture ? "×" : "→";
         string suffix = Status switch
         {
             GameStatus.Checkmate => "#",
@@ -528,7 +554,7 @@ public sealed class GameViewModel : ViewModelBase
             _audioService.PlayCheck();
             FeedbackMessage = $"Шах! {ActiveColorText}.";
         }
-        else if (_session.LastMoveWasCapture)
+        else if (wasCapture)
         {
             _audioService.PlayCapture();
             FeedbackMessage = ActiveColorText;
