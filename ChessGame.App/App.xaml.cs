@@ -2,13 +2,16 @@ using System.Windows;
 using ChessGame.App.Services;
 using ChessGame.App.ViewModels;
 using ChessGame.Core.Services.Audio;
-using ChessGame.Core.Services.GameModes;    // для IGameSession
-using ChessGame.Core.Services.Network;      // для NetworkSession
+using ChessGame.Core.Services.GameModes;
+using ChessGame.Core.Services.Network;
 
 namespace ChessGame.App;
 
 public partial class App : Application
 {
+    private const int DefaultFullHdWidth = 1920;
+    private const int DefaultFullHdHeight = 1080;
+
     private MainViewModel? _mainViewModel;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -18,10 +21,20 @@ public partial class App : Application
         var settingsService = new SettingsService();
         UserSettings initialSettings = settingsService.Load();
 
+        int startupWidth = initialSettings.WindowWidth > 0 ? initialSettings.WindowWidth : DefaultFullHdWidth;
+        int startupHeight = initialSettings.WindowHeight > 0 ? initialSettings.WindowHeight : DefaultFullHdHeight;
+
+        if (startupWidth < DefaultFullHdWidth || startupHeight < DefaultFullHdHeight)
+        {
+            startupWidth = DefaultFullHdWidth;
+            startupHeight = DefaultFullHdHeight;
+        }
+
         var mainWindow = new MainWindow
         {
-            Width = initialSettings.WindowWidth,
-            Height = initialSettings.WindowHeight
+            Width = startupWidth,
+            Height = startupHeight,
+            WindowStartupLocation = WindowStartupLocation.CenterScreen
         };
 
         Func<int, CancellationToken, Task<IGameSession>>? hostSessionFactory =
@@ -43,10 +56,21 @@ public partial class App : Application
 
                 mainWindow.Width = width;
                 mainWindow.Height = height;
+                CenterWindowOnWorkArea(mainWindow);
             });
 
         mainWindow.DataContext = _mainViewModel;
         mainWindow.Show();
+    }
+
+    private static void CenterWindowOnWorkArea(Window window)
+    {
+        Rect workArea = SystemParameters.WorkArea;
+        double actualWidth = window.ActualWidth > 0 ? window.ActualWidth : window.Width;
+        double actualHeight = window.ActualHeight > 0 ? window.ActualHeight : window.Height;
+
+        window.Left = workArea.Left + Math.Max(0, (workArea.Width - actualWidth) / 2.0);
+        window.Top = workArea.Top + Math.Max(0, (workArea.Height - actualHeight) / 2.0);
     }
 
     protected override void OnExit(ExitEventArgs e)

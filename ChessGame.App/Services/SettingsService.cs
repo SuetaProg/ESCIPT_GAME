@@ -5,6 +5,9 @@ namespace ChessGame.App.Services;
 
 public sealed class SettingsService
 {
+    public const int FullHdWidth = 1920;
+    public const int FullHdHeight = 1080;
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         WriteIndented = true
@@ -24,15 +27,24 @@ public sealed class SettingsService
         try
         {
             if (!File.Exists(_settingsFilePath))
-                return new UserSettings();
+                return CreateDefaultFullHdSettings();
 
             string json = File.ReadAllText(_settingsFilePath);
             UserSettings? loaded = JsonSerializer.Deserialize<UserSettings>(json);
-            return loaded ?? new UserSettings();
+            if (loaded is null)
+                return CreateDefaultFullHdSettings();
+
+            if (loaded.WindowWidth < FullHdWidth || loaded.WindowHeight < FullHdHeight)
+            {
+                loaded.WindowWidth = FullHdWidth;
+                loaded.WindowHeight = FullHdHeight;
+            }
+
+            return loaded;
         }
         catch
         {
-            return new UserSettings();
+            return CreateDefaultFullHdSettings();
         }
     }
 
@@ -47,4 +59,10 @@ public sealed class SettingsService
         string json = JsonSerializer.Serialize(settings, JsonOptions);
         File.WriteAllText(_settingsFilePath, json);
     }
+
+    private static UserSettings CreateDefaultFullHdSettings() => new()
+    {
+        WindowWidth = FullHdWidth,
+        WindowHeight = FullHdHeight
+    };
 }
