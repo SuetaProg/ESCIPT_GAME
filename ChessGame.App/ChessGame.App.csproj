@@ -1,7 +1,15 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<ItemGroup>
+	  <None Remove="Assets\app-icon.ico" />
+	  <None Remove="Assets\app-icon.png" />
 	  <None Remove="Assets\button-bg.png" />
+	  <None Remove="Assets\default-avatar.png" />
+	  <None Remove="Assets\lobby-bg.png" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Assets\default-avatar.png" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -10,6 +18,14 @@
 
 	<ItemGroup>
 		<PackageReference Include="ReactiveUI.WPF" Version="20.1.1" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <Resource Include="Assets\app-icon.ico" />
+	  <Resource Include="Assets\app-icon.png" />
+	  <Resource Include="Assets\button-bg.png" />
+	  <Resource Include="Assets\lobby-bg.png" />
+	  <Resource Include="Assets\bg.png" />
 	</ItemGroup>
 
 	

@@ -5,57 +5,295 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
              d:DesignHeight="650" d:DesignWidth="950">
-    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-        <Viewbox Stretch="Uniform"
-                 StretchDirection="Both"
-                 MaxWidth="780"
-                 MaxHeight="760"
-                 Margin="24"
-                 HorizontalAlignment="Center"
-                 VerticalAlignment="Center">
-            <StackPanel Width="520">
-                <TextBlock Text="Настройки" FontSize="28" FontWeight="Bold" Margin="0,0,0,24"/>
+	<UserControl.Resources>
+		<LinearGradientBrush x:Key="GoldTextBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#F3D179" Offset="0.0"/>
+			<GradientStop Color="#D49E43" Offset="0.55"/>
+			<GradientStop Color="#F7DF9C" Offset="1.0"/>
+		</LinearGradientBrush>
 
-                <!-- Личная информация -->
-                <TextBlock Text="Личная информация" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+		<LinearGradientBrush x:Key="GoldHoverBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#FFF6D1" Offset="0.0"/>
+			<GradientStop Color="#F2BD57" Offset="0.55"/>
+			<GradientStop Color="#FFF9E0" Offset="1.0"/>
+		</LinearGradientBrush>
 
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-                    <Border Width="96" Height="96" BorderBrush="Gray" BorderThickness="1" Margin="0,0,16,0"
-                            VerticalAlignment="Center">
-                        <Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
-                    </Border>
-                    <Button Content="Загрузить фото" Command="{Binding ChooseAvatarCommand}"
-                            Width="140" Height="34" VerticalAlignment="Center"/>
-                </StackPanel>
+		<LinearGradientBrush x:Key="ComboFieldBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#221A12" Offset="0.0"/>
+			<GradientStop Color="#14100B" Offset="1.0"/>
+		</LinearGradientBrush>
 
-                <TextBlock Text="Имя аккаунта" Margin="0,0,0,4"/>
-                <TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
-                         Height="28" Margin="0,0,0,12" VerticalContentAlignment="Center"/>
+		<DropShadowEffect x:Key="GoldLabelShadow"
+                          Color="#000000"
+                          BlurRadius="8"
+                          ShadowDepth="2"
+                          Opacity="0.85"/>
 
-                <TextBlock Text="О себе" Margin="0,0,0,4"/>
-                <TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
-                         Height="80" Margin="0,0,0,24" TextWrapping="Wrap" AcceptsReturn="True"
-                         VerticalScrollBarVisibility="Auto"/>
+		<Style x:Key="LobbyGoldTextStyle" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Effect" Value="{StaticResource GoldLabelShadow}"/>
+		</Style>
 
-                <!-- Настройки окна -->
-                <TextBlock Text="Настройки окна" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,12"/>
+		<Style x:Key="LobbyTexturedButtonStyle" TargetType="Button">
+			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="FontSize" Value="13"/>
+			<Setter Property="Width" Value="220"/>
+			<Setter Property="Height" Value="36"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+			<Setter Property="RenderTransform">
+				<Setter.Value>
+					<ScaleTransform ScaleX="1" ScaleY="1"/>
+				</Setter.Value>
+			</Setter>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Grid x:Name="ButtonRoot">
+							<Image x:Name="BtnBgImage"
+                                   Source="pack://application:,,,/Assets/button-bg.png"
+                                   Stretch="Fill"/>
 
-                <TextBlock Text="Разрешение окна" Margin="0,0,0,4"/>
-                <ComboBox ItemsSource="{Binding Resolutions}"
-                          SelectedItem="{Binding SelectedResolution}"
-                          DisplayMemberPath="Label"
-                          Height="30" Margin="0,0,0,24" VerticalContentAlignment="Center"/>
+							<Border x:Name="HoverOverlay"
+                                    Background="#58F5CE6B"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+								<Border.OpacityMask>
+									<ImageBrush ImageSource="pack://application:,,,/Assets/button-bg.png"
+                                                Stretch="Fill"/>
+								</Border.OpacityMask>
+							</Border>
 
-                <!-- Кнопки -->
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-                    <Button Content="Сохранить" Command="{Binding SaveCommand}"
-                            Width="120" Height="36" Margin="0,0,12,0"/>
-                    <Button Content="Назад" Command="{Binding BackCommand}"
-                            Width="120" Height="36"/>
-                </StackPanel>
+							<Border x:Name="TextGlowBorder"
+                                    Background="Transparent"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+								<Border.Effect>
+									<DropShadowEffect Color="#FFD875"
+                                                      BlurRadius="12"
+                                                      ShadowDepth="0"
+                                                      Opacity="0.9"/>
+								</Border.Effect>
+							</Border>
 
-                <TextBlock Text="{Binding StatusMessage}" Foreground="DarkGreen" TextWrapping="Wrap"/>
-            </StackPanel>
-        </Viewbox>
-    </ScrollViewer>
+							<ContentPresenter x:Name="BtnContent"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="14,4,14,4"/>
+						</Grid>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+								<Setter TargetName="TextGlowBorder" Property="Opacity" Value="1"/>
+								<Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
+								<Setter Property="RenderTransform">
+									<Setter.Value>
+										<ScaleTransform ScaleX="1.03" ScaleY="1.03"/>
+									</Setter.Value>
+								</Setter>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="HoverOverlay" Property="Background" Value="#82FFE082"/>
+								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+								<Setter TargetName="BtnBgImage" Property="Opacity" Value="0.92"/>
+								<Setter TargetName="BtnContent" Property="RenderTransform">
+									<Setter.Value>
+										<TranslateTransform Y="1"/>
+									</Setter.Value>
+								</Setter>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.5"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="TexturedComboBoxStyle" TargetType="ComboBox">
+			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="BorderBrush" Value="#D49E43"/>
+			<Setter Property="BorderThickness" Value="1.5"/>
+			<Setter Property="Height" Value="36"/>
+			<Setter Property="Padding" Value="12,0,32,0"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="ComboBox">
+						<Grid>
+							<Border x:Name="MainBorder"
+                                    Background="{StaticResource ComboFieldBrush}"
+                                    BorderBrush="{TemplateBinding BorderBrush}"
+                                    BorderThickness="{TemplateBinding BorderThickness}"
+                                    CornerRadius="2"/>
+
+							<ContentPresenter Margin="{TemplateBinding Padding}"
+                                              VerticalAlignment="Center"
+                                              HorizontalAlignment="Left"
+                                              Content="{TemplateBinding SelectedItem}"
+                                              IsHitTestVisible="False">
+								<ContentPresenter.ContentTemplate>
+									<DataTemplate>
+										<TextBlock Text="{Binding Label}"/>
+									</DataTemplate>
+								</ContentPresenter.ContentTemplate>
+							</ContentPresenter>
+
+							<ToggleButton Background="Transparent"
+                                          BorderThickness="0"
+                                          Focusable="False"
+                                          IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+								<ToggleButton.Template>
+									<ControlTemplate TargetType="ToggleButton">
+										<Grid Background="Transparent">
+											<Path Data="M 0 0 L 5 5 L 10 0 Z"
+                                                  Fill="#F3D179"
+                                                  HorizontalAlignment="Right"
+                                                  VerticalAlignment="Center"
+                                                  Margin="0,0,12,0"/>
+										</Grid>
+									</ControlTemplate>
+								</ToggleButton.Template>
+							</ToggleButton>
+
+							<Popup x:Name="PART_Popup"
+                                   Placement="Bottom"
+                                   IsOpen="{TemplateBinding IsDropDownOpen}"
+                                   AllowsTransparency="True"
+                                   Focusable="False"
+                                   PopupAnimation="Slide">
+								<Border MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="220"
+                                        Background="#18130E"
+                                        BorderBrush="#D49E43"
+                                        BorderThickness="1.5"
+                                        Margin="0,2,0,0">
+									<ScrollViewer VerticalScrollBarVisibility="Auto">
+										<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+									</ScrollViewer>
+								</Border>
+							</Popup>
+						</Grid>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="MainBorder" Property="BorderBrush" Value="#FFE082"/>
+								<Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.5"/>
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+	</UserControl.Resources>
+
+	<Grid ClipToBounds="True">
+		<!-- Фоновая картинка меню настроек -->
+		<Image Source="pack://application:,,,/Assets/bg.png"
+               Stretch="UniformToFill"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               IsHitTestVisible="False"/>
+
+		<!-- Тёмная подложка для читаемости текста и элементов управления -->
+		<Border Background="#7A0D1017"
+                IsHitTestVisible="False"/>
+
+		<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+			<Viewbox Stretch="Uniform"
+                     StretchDirection="Both"
+                     MaxWidth="780"
+                     MaxHeight="760"
+                     Margin="24"
+                     HorizontalAlignment="Center"
+                     VerticalAlignment="Center">
+				<StackPanel Width="520">
+					<TextBlock Text="Настройки"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               FontSize="28"
+                               FontWeight="Bold"
+                               Margin="0,0,0,24"/>
+
+					<!-- Личная информация -->
+					<TextBlock Text="Личная информация"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               FontSize="18"
+                               Margin="0,0,0,12"/>
+
+					<StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+						<Border Width="96" Height="96"
+                                BorderBrush="#D49E43" BorderThickness="1.5"
+                                Margin="0,0,16,0" VerticalAlignment="Center">
+							<Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
+						</Border>
+						<Button Content="Загрузить фото"
+                                Command="{Binding ChooseAvatarCommand}"
+                                Style="{StaticResource LobbyTexturedButtonStyle}"
+                                Width="160"
+                                VerticalAlignment="Center"/>
+					</StackPanel>
+
+					<TextBlock Text="Имя аккаунта"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               Margin="0,0,0,4"/>
+					<TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
+                             Background="#CC161B24"
+                             Foreground="#F7DF9C"
+                             CaretBrush="#F7DF9C"
+                             BorderBrush="#D49E43"
+                             BorderThickness="1"
+                             Height="28" Margin="0,0,0,12" VerticalContentAlignment="Center"/>
+
+					<TextBlock Text="О себе"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               Margin="0,0,0,4"/>
+					<TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
+                             Background="#CC161B24"
+                             Foreground="#F7DF9C"
+                             CaretBrush="#F7DF9C"
+                             BorderBrush="#D49E43"
+                             BorderThickness="1"
+                             Height="80" Margin="0,0,0,24" TextWrapping="Wrap" AcceptsReturn="True"
+                             VerticalScrollBarVisibility="Auto"/>
+
+					<!-- Настройки окна -->
+					<TextBlock Text="Настройки окна"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               FontSize="18"
+                               Margin="0,0,0,12"/>
+
+					<TextBlock Text="Разрешение окна"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               Margin="0,0,0,4"/>
+					<ComboBox ItemsSource="{Binding Resolutions}"
+                              SelectedItem="{Binding SelectedResolution}"
+                              DisplayMemberPath="Label"
+                              Style="{StaticResource TexturedComboBoxStyle}"
+                              Margin="0,0,0,24"/>
+
+					<!-- Кнопки -->
+					<StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+						<Button Content="Сохранить"
+                                Command="{Binding SaveCommand}"
+                                Style="{StaticResource LobbyTexturedButtonStyle}"
+                                Width="150"
+                                Margin="0,0,14,0"/>
+						<Button Content="Назад"
+                                Command="{Binding BackCommand}"
+                                Style="{StaticResource LobbyTexturedButtonStyle}"
+                                Width="150"/>
+					</StackPanel>
+
+					<TextBlock Text="{Binding StatusMessage}"
+                               Style="{StaticResource LobbyGoldTextStyle}"
+                               TextWrapping="Wrap"/>
+				</StackPanel>
+			</Viewbox>
+		</ScrollViewer>
+	</Grid>
 </UserControl>

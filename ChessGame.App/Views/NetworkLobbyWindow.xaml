@@ -12,137 +12,303 @@
 	<UserControl.Resources>
 		<BooleanToVisibilityConverter x:Key="BoolToVis" />
 
+		<LinearGradientBrush x:Key="GoldTextBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#F3D179" Offset="0.0"/>
+			<GradientStop Color="#D49E43" Offset="0.55"/>
+			<GradientStop Color="#F7DF9C" Offset="1.0"/>
+		</LinearGradientBrush>
+
+		<LinearGradientBrush x:Key="GoldHoverBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#FFF6D1" Offset="0.0"/>
+			<GradientStop Color="#F2BD57" Offset="0.55"/>
+			<GradientStop Color="#FFF9E0" Offset="1.0"/>
+		</LinearGradientBrush>
+
+		<LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1">
+			<GradientStop Color="#CC1A1510" Offset="0.0"/>
+			<GradientStop Color="#D9110E0B" Offset="1.0"/>
+		</LinearGradientBrush>
+
+		<DropShadowEffect x:Key="GoldLabelShadow"
+                          Color="#000000"
+                          BlurRadius="8"
+                          ShadowDepth="2"
+                          Opacity="0.85"/>
+
+		<Style x:Key="LobbyGoldTextStyle" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Effect" Value="{StaticResource GoldLabelShadow}"/>
+		</Style>
+
+		<Style x:Key="LobbyMutedTextStyle" TargetType="TextBlock">
+			<Setter Property="Foreground" Value="#D6BC7B"/>
+			<Setter Property="Effect" Value="{StaticResource GoldLabelShadow}"/>
+		</Style>
+
 		<Style x:Key="CardBorderStyle" TargetType="Border">
-			<Setter Property="Background" Value="Transparent" />
-			<Setter Property="BorderBrush" Value="Gray" />
-			<Setter Property="BorderThickness" Value="1" />
-			<Setter Property="CornerRadius" Value="8" />
+			<Setter Property="Background" Value="{StaticResource CardSurfaceBrush}" />
+			<Setter Property="BorderBrush" Value="#D49E43" />
+			<Setter Property="BorderThickness" Value="1.5" />
+			<Setter Property="CornerRadius" Value="6" />
 			<Setter Property="Padding" Value="16" />
 		</Style>
 
-		<Style x:Key="PrimaryButtonStyle" TargetType="Button">
-			<Setter Property="FontWeight" Value="SemiBold" />
-			<Setter Property="Padding" Value="14,8" />
-			<Setter Property="Cursor" Value="Hand" />
+		<Style x:Key="LobbyInputBoxStyle" TargetType="TextBox">
+			<Setter Property="Background" Value="#CC161B24" />
+			<Setter Property="Foreground" Value="#F7DF9C" />
+			<Setter Property="CaretBrush" Value="#F7DF9C" />
+			<Setter Property="BorderBrush" Value="#D49E43" />
+			<Setter Property="BorderThickness" Value="1" />
+			<Setter Property="Padding" Value="10,7" />
+			<Setter Property="FontSize" Value="14" />
 		</Style>
 
-		<Style x:Key="SecondaryButtonStyle" TargetType="Button">
-			<Setter Property="FontWeight" Value="Medium" />
-			<Setter Property="Padding" Value="12,8" />
+		<Style x:Key="LobbyTexturedButtonStyle" TargetType="Button">
+			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}" />
+			<Setter Property="FontWeight" Value="SemiBold" />
+			<Setter Property="FontSize" Value="13" />
+			<Setter Property="MinHeight" Value="36" />
+			<Setter Property="Padding" Value="14,6" />
 			<Setter Property="Cursor" Value="Hand" />
+			<Setter Property="RenderTransformOrigin" Value="0.5,0.5" />
+			<Setter Property="RenderTransform">
+				<Setter.Value>
+					<ScaleTransform ScaleX="1" ScaleY="1" />
+				</Setter.Value>
+			</Setter>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Grid x:Name="ButtonRoot">
+							<Image x:Name="BtnBgImage"
+                                   Source="pack://application:,,,/Assets/button-bg.png"
+                                   Stretch="Fill" />
+
+							<Border x:Name="HoverOverlay"
+                                    Background="#58F5CE6B"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+								<Border.OpacityMask>
+									<ImageBrush ImageSource="pack://application:,,,/Assets/button-bg.png"
+                                                Stretch="Fill" />
+								</Border.OpacityMask>
+							</Border>
+
+							<Border x:Name="TextGlowBorder"
+                                    Background="Transparent"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+								<Border.Effect>
+									<DropShadowEffect Color="#FFD875"
+                                                      BlurRadius="12"
+                                                      ShadowDepth="0"
+                                                      Opacity="0.9" />
+								</Border.Effect>
+							</Border>
+
+							<ContentPresenter x:Name="BtnContent"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="{TemplateBinding Padding}" />
+						</Grid>
+						<ControlTemplate.Triggers>
+							<Trigger Property="IsMouseOver" Value="True">
+								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1" />
+								<Setter TargetName="TextGlowBorder" Property="Opacity" Value="1" />
+								<Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}" />
+								<Setter Property="RenderTransform">
+									<Setter.Value>
+										<ScaleTransform ScaleX="1.03" ScaleY="1.03" />
+									</Setter.Value>
+								</Setter>
+							</Trigger>
+							<Trigger Property="IsPressed" Value="True">
+								<Setter TargetName="HoverOverlay" Property="Background" Value="#82FFE082" />
+								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1" />
+								<Setter TargetName="BtnBgImage" Property="Opacity" Value="0.92" />
+								<Setter TargetName="BtnContent" Property="RenderTransform">
+									<Setter.Value>
+										<TranslateTransform Y="1" />
+									</Setter.Value>
+								</Setter>
+							</Trigger>
+							<Trigger Property="IsEnabled" Value="False">
+								<Setter Property="Opacity" Value="0.5" />
+							</Trigger>
+						</ControlTemplate.Triggers>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="PrimaryButtonStyle" TargetType="Button" BasedOn="{StaticResource LobbyTexturedButtonStyle}">
+			<Setter Property="FontWeight" Value="Bold" />
+		</Style>
+
+		<Style x:Key="SecondaryButtonStyle" TargetType="Button" BasedOn="{StaticResource LobbyTexturedButtonStyle}">
+			<Setter Property="FontWeight" Value="SemiBold" />
 		</Style>
 	</UserControl.Resources>
 
-	<Grid Background="Transparent">
-		<Grid.RowDefinitions>
-			<RowDefinition Height="Auto" />
-			<RowDefinition Height="*" />
-			<RowDefinition Height="Auto" />
-		</Grid.RowDefinitions>
+	<Grid ClipToBounds="True">
+		<!-- Фоновая картинка сетевого лобби -->
+		<Image Source="pack://application:,,,/Assets/bg.png"
+               Stretch="UniformToFill"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"
+               IsHitTestVisible="False" />
 
-		<!-- Верхняя панель -->
-		<Grid Grid.Row="0" Margin="20,16,20,10">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="Auto" />
-				<ColumnDefinition Width="*" />
-			</Grid.ColumnDefinitions>
+		<!-- Более прозрачная тёмная подложка для читаемости текста и карточек -->
+		<Border Background="#520D1017"
+                IsHitTestVisible="False" />
 
-			<Button Grid.Column="0"
-                    Style="{StaticResource SecondaryButtonStyle}"
-                    Command="{Binding BackCommand}"
-                    Content="← Назад" />
+		<Grid Background="Transparent">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="Auto" />
+				<RowDefinition Height="*" />
+				<RowDefinition Height="Auto" />
+			</Grid.RowDefinitions>
 
-			<TextBlock Grid.Column="1"
-                       Text="Сетевая игра по локальной сети"
-                       FontSize="22"
-                       FontWeight="Bold"
-                       VerticalAlignment="Center"
-                       Margin="16,0,0,0" />
-		</Grid>
+			<!-- Верхняя панель -->
+			<Grid Grid.Row="0" Margin="20,16,20,10">
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="Auto" />
+					<ColumnDefinition Width="*" />
+				</Grid.ColumnDefinitions>
 
-		<!-- Основная рабочая область: слева ручное подключение, справа активные игроки -->
-		<Grid Grid.Row="1" Margin="20,6,20,12">
-			<Grid.ColumnDefinitions>
-				<ColumnDefinition Width="360" MinWidth="310" />
-				<ColumnDefinition Width="16" />
-				<ColumnDefinition Width="*" MinWidth="420" />
-			</Grid.ColumnDefinitions>
+				<Button Grid.Column="0"
+                        Style="{StaticResource SecondaryButtonStyle}"
+                        Command="{Binding BackCommand}"
+                        Content="← Назад"
+                        Width="130" />
 
-			<!-- Левая колонка: ручное подключение -->
-			<Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
-				<StackPanel>
-					<TextBlock Text="Ручное подключение"
-                               FontSize="17"
-                               FontWeight="SemiBold"
-                               Margin="0,0,0,14" />
+				<TextBlock Grid.Column="1"
+                           Text="Сетевая игра по локальной сети"
+                           Style="{StaticResource LobbyGoldTextStyle}"
+                           FontSize="24"
+                           FontWeight="Bold"
+                           VerticalAlignment="Center"
+                           Margin="16,0,0,0" />
+			</Grid>
 
-					<TextBlock Text="IP-адрес хоста"
-                               FontSize="13"
-                               Margin="0,0,0,4" />
-					<TextBox Text="{Binding HostIpAddress, UpdateSourceTrigger=PropertyChanged}"
-                             Background="Transparent"
-                             Padding="10,7"
-                             FontSize="14"
-                             Margin="0,0,0,12" />
+			<!-- Основная рабочая область: слева ручное подключение, справа активные игроки -->
+			<Grid Grid.Row="1" Margin="20,6,20,12">
+				<Grid.ColumnDefinitions>
+					<ColumnDefinition Width="360" MinWidth="310" />
+					<ColumnDefinition Width="16" />
+					<ColumnDefinition Width="*" MinWidth="420" />
+				</Grid.ColumnDefinitions>
 
-					<TextBlock Text="Порт"
-                               FontSize="13"
-                               Margin="0,0,0,4" />
-					<TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
-                             Background="Transparent"
-                             Padding="10,7"
-                             FontSize="14"
-                             Margin="0,0,0,16" />
-
-					<UniformGrid Columns="2" Margin="0,0,0,10">
-						<Button Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding HostNetworkGameCommand}"
-                                Content="Создать игру"
-                                Margin="0,0,6,0" />
-						<Button Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding JoinNetworkGameCommand}"
-                                Content="Подключиться"
-                                Margin="6,0,0,0" />
-					</UniformGrid>
-
-					<Button Style="{StaticResource SecondaryButtonStyle}"
-                            Command="{Binding CancelConnectingCommand}"
-                            Visibility="{Binding IsConnecting, Converter={StaticResource BoolToVis}}"
-                            Content="Отменить подключение"
-                            Margin="0,4,0,0" />
-				</StackPanel>
-			</Border>
-
-			<!-- Правая колонка: список активных игроков и профиль выбранного -->
-			<Grid Grid.Column="2">
-				<Grid.RowDefinitions>
-					<RowDefinition Height="*" MinHeight="180" />
-					<RowDefinition Height="14" />
-					<RowDefinition Height="Auto" />
-				</Grid.RowDefinitions>
-
-				<!-- Список игроков в сети -->
-				<Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
-					<Grid>
-						<Grid.RowDefinitions>
-							<RowDefinition Height="Auto" />
-							<RowDefinition Height="*" />
-						</Grid.RowDefinitions>
-
-						<TextBlock Grid.Row="0"
-                                   Text="Игроки в локальной сети (опрос каждые 2 сек)"
+				<!-- Левая колонка: ручное подключение -->
+				<Border Grid.Column="0" Style="{StaticResource CardBorderStyle}">
+					<StackPanel>
+						<TextBlock Text="Ручное подключение"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
                                    FontSize="17"
-                                   FontWeight="SemiBold"
-                                   Margin="0,0,0,10" />
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,14" />
 
-						<ListBox Grid.Row="1"
-                                 ItemsSource="{Binding ActivePlayers}"
-                                 SelectedItem="{Binding SelectedPlayer}"
-                                 Background="Transparent"
-                                 ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-							<ListBox.ItemTemplate>
-								<DataTemplate DataType="{x:Type vm:LobbyPlayerItemViewModel}">
-									<Border Padding="10,8" BorderBrush="Gray" BorderThickness="0,0,0,0.5" Background="Transparent">
+						<TextBlock Text="IP-адрес хоста"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="13"
+                                   Margin="0,0,0,4" />
+						<TextBox Text="{Binding HostIpAddress, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource LobbyInputBoxStyle}"
+                                 Margin="0,0,0,12" />
+
+						<TextBlock Text="Порт"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="13"
+                                   Margin="0,0,0,4" />
+						<TextBox Text="{Binding Port, UpdateSourceTrigger=PropertyChanged}"
+                                 Style="{StaticResource LobbyInputBoxStyle}"
+                                 Margin="0,0,0,16" />
+
+						<UniformGrid Columns="2" Margin="0,0,0,10">
+							<Button Style="{StaticResource PrimaryButtonStyle}"
+                                    Command="{Binding HostNetworkGameCommand}"
+                                    Content="Создать игру"
+                                    Margin="0,0,6,0" />
+							<Button Style="{StaticResource SecondaryButtonStyle}"
+                                    Command="{Binding JoinNetworkGameCommand}"
+                                    Content="Подключиться"
+                                    Margin="6,0,0,0" />
+						</UniformGrid>
+
+						<Button Style="{StaticResource SecondaryButtonStyle}"
+                                Command="{Binding CancelConnectingCommand}"
+                                Visibility="{Binding IsConnecting, Converter={StaticResource BoolToVis}}"
+                                Content="Отменить подключение"
+                                Height="40"
+                                Padding="12,6"
+                                FontSize="13"
+                                HorizontalAlignment="Stretch"
+                                Margin="0,6,0,0" />
+					</StackPanel>
+				</Border>
+
+				<!-- Правая колонка: список активных игроков и профиль выбранного -->
+				<Grid Grid.Column="2">
+					<Grid.RowDefinitions>
+						<RowDefinition Height="*" MinHeight="180" />
+						<RowDefinition Height="14" />
+						<RowDefinition Height="Auto" />
+					</Grid.RowDefinitions>
+
+					<!-- Список игроков в сети -->
+					<Border Grid.Row="0" Style="{StaticResource CardBorderStyle}">
+						<Grid>
+							<Grid.RowDefinitions>
+								<RowDefinition Height="Auto" />
+								<RowDefinition Height="*" />
+							</Grid.RowDefinitions>
+
+							<TextBlock Grid.Row="0"
+                                       Text="Игроки в локальной сети"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="17"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,10" />
+
+							<ListBox Grid.Row="1"
+                                     ItemsSource="{Binding ActivePlayers}"
+                                     SelectedItem="{Binding SelectedPlayer}"
+                                     Background="#66120E0A"
+                                     BorderBrush="#8C682B"
+                                     BorderThickness="1"
+                                     Foreground="#F7DF9C"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+								<ListBox.ItemContainerStyle>
+									<Style TargetType="ListBoxItem">
+										<Setter Property="HorizontalContentAlignment" Value="Stretch" />
+										<Setter Property="Padding" Value="0" />
+										<Setter Property="Background" Value="Transparent" />
+										<Setter Property="Template">
+											<Setter.Value>
+												<ControlTemplate TargetType="ListBoxItem">
+													<Border x:Name="ItemBorder"
+                                                            Background="{TemplateBinding Background}"
+                                                            BorderBrush="#55D49E43"
+                                                            BorderThickness="0,0,0,0.5"
+                                                            Padding="10,8">
+														<ContentPresenter />
+													</Border>
+													<ControlTemplate.Triggers>
+														<Trigger Property="IsMouseOver" Value="True">
+															<Setter TargetName="ItemBorder" Property="Background" Value="#33F5CE6B" />
+														</Trigger>
+														<Trigger Property="IsSelected" Value="True">
+															<Setter TargetName="ItemBorder" Property="Background" Value="#55D49E43" />
+														</Trigger>
+													</ControlTemplate.Triggers>
+												</ControlTemplate>
+											</Setter.Value>
+										</Setter>
+									</Style>
+								</ListBox.ItemContainerStyle>
+								<ListBox.ItemTemplate>
+									<DataTemplate DataType="{x:Type vm:LobbyPlayerItemViewModel}">
 										<Grid>
 											<Grid.ColumnDefinitions>
 												<ColumnDefinition Width="42" />
@@ -150,167 +316,188 @@
 												<ColumnDefinition Width="Auto" />
 											</Grid.ColumnDefinitions>
 
-											<Image Grid.Column="0"
-                                                   Source="{Binding AvatarImage}"
-                                                   Width="36"
-                                                   Height="36"
-                                                   Stretch="UniformToFill"
-                                                   VerticalAlignment="Center" />
+											<Border Grid.Column="0"
+                                                    Width="36"
+                                                    Height="36"
+                                                    BorderBrush="#D49E43"
+                                                    BorderThickness="1"
+                                                    VerticalAlignment="Center">
+												<Image Source="{Binding AvatarImage}"
+                                                       Stretch="UniformToFill" />
+											</Border>
 
 											<StackPanel Grid.Column="1" Margin="10,0,10,0" VerticalAlignment="Center">
 												<TextBlock Text="{Binding Nickname}"
-                                                           FontWeight="SemiBold"
+                                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                                           FontWeight="Bold"
                                                            FontSize="14" />
 												<TextBlock Text="{Binding Bio}"
+                                                           Style="{StaticResource LobbyMutedTextStyle}"
                                                            FontSize="12"
                                                            TextTrimming="CharacterEllipsis" />
 											</StackPanel>
 
 											<TextBlock Grid.Column="2"
                                                        Text="{Binding Ip}"
+                                                       Style="{StaticResource LobbyGoldTextStyle}"
                                                        FontSize="12"
                                                        VerticalAlignment="Center" />
 										</Grid>
-									</Border>
-								</DataTemplate>
-							</ListBox.ItemTemplate>
-						</ListBox>
-					</Grid>
-				</Border>
+									</DataTemplate>
+								</ListBox.ItemTemplate>
+							</ListBox>
+						</Grid>
+					</Border>
 
-				<!-- Карточка выбранного игрока -->
-				<Border Grid.Row="2" DataContext="{Binding SelectedPlayer}">
-					<Border.Style>
-						<Style TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
-							<Setter Property="Visibility" Value="Visible" />
-							<Style.Triggers>
-								<DataTrigger Binding="{Binding DataContext.SelectedPlayer, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
-									<Setter Property="Visibility" Value="Collapsed" />
-								</DataTrigger>
-							</Style.Triggers>
-						</Style>
-					</Border.Style>
+					<!-- Карточка выбранного игрока -->
+					<Border Grid.Row="2" DataContext="{Binding SelectedPlayer}">
+						<Border.Style>
+							<Style TargetType="Border" BasedOn="{StaticResource CardBorderStyle}">
+								<Setter Property="Visibility" Value="Visible" />
+								<Style.Triggers>
+									<DataTrigger Binding="{Binding DataContext.SelectedPlayer, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
+										<Setter Property="Visibility" Value="Collapsed" />
+									</DataTrigger>
+								</Style.Triggers>
+							</Style>
+						</Border.Style>
 
-					<Grid>
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="72" />
-							<ColumnDefinition Width="*" />
-							<ColumnDefinition Width="Auto" />
-						</Grid.ColumnDefinitions>
+						<Grid>
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="72" />
+								<ColumnDefinition Width="*" />
+								<ColumnDefinition Width="Auto" />
+							</Grid.ColumnDefinitions>
 
-						<Image Grid.Column="0"
-                               Source="{Binding AvatarImage}"
-                               Width="64"
-                               Height="64"
-                               Stretch="UniformToFill"
-                               VerticalAlignment="Top" />
+							<Border Grid.Column="0"
+                                    Width="64"
+                                    Height="64"
+                                    BorderBrush="#D49E43"
+                                    BorderThickness="1.5"
+                                    VerticalAlignment="Top">
+								<Image Source="{Binding AvatarImage}"
+                                       Stretch="UniformToFill" />
+							</Border>
 
-						<StackPanel Grid.Column="1" Margin="14,0,14,0">
-							<TextBlock Text="{Binding Nickname}"
-                                       FontSize="17"
-                                       FontWeight="Bold" />
-							<TextBlock Text="{Binding Ip, StringFormat=IP: {0}}"
-                                       FontSize="12"
-                                       Margin="0,2,0,6" />
-							<TextBlock Text="{Binding Bio}"
-                                       FontSize="13"
-                                       TextWrapping="Wrap" />
-						</StackPanel>
+							<StackPanel Grid.Column="1" Margin="14,0,14,0">
+								<TextBlock Text="{Binding Nickname}"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           FontSize="17"
+                                           FontWeight="Bold" />
+								<TextBlock Text="{Binding Ip, StringFormat=IP: {0}}"
+                                           Style="{StaticResource LobbyMutedTextStyle}"
+                                           FontSize="12"
+                                           Margin="0,2,0,6" />
+								<TextBlock Text="{Binding Bio}"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           FontSize="13"
+                                           TextWrapping="Wrap" />
+							</StackPanel>
 
-						<StackPanel Grid.Column="2" VerticalAlignment="Center">
+							<StackPanel Grid.Column="2" VerticalAlignment="Center">
+								<Button Style="{StaticResource PrimaryButtonStyle}"
+                                        Command="{Binding DataContext.InviteSelectedPlayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Content="Пригласить"
+                                        Width="140"
+                                        Margin="0,0,0,8" />
+								<Button Style="{StaticResource SecondaryButtonStyle}"
+                                        Command="{Binding DataContext.ClearSelectedPlayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
+                                        Content="Скрыть профиль"
+                                        Width="140" />
+							</StackPanel>
+						</Grid>
+					</Border>
+				</Grid>
+			</Grid>
+
+			<!-- Строка статуса -->
+			<Border Grid.Row="2"
+                    Background="#CC120E0A"
+                    BorderBrush="#D49E43"
+                    BorderThickness="0,1,0,0"
+                    Padding="20,10">
+				<TextBlock Text="{Binding StatusMessage}"
+                           Style="{StaticResource LobbyGoldTextStyle}"
+                           FontSize="13"
+                           TextTrimming="CharacterEllipsis" />
+			</Border>
+
+			<!-- Модальное окно входящего приглашения -->
+			<Grid Grid.Row="0"
+                  Grid.RowSpan="3"
+                  Background="#99000000"
+                  DataContext="{Binding IncomingInvite}">
+				<Grid.Style>
+					<Style TargetType="Grid">
+						<Setter Property="Visibility" Value="Visible" />
+						<Style.Triggers>
+							<DataTrigger Binding="{Binding DataContext.IncomingInvite, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
+								<Setter Property="Visibility" Value="Collapsed" />
+							</DataTrigger>
+						</Style.Triggers>
+					</Style>
+				</Grid.Style>
+
+				<Border Width="440"
+                        Background="#F218130E"
+                        BorderBrush="#D49E43"
+                        BorderThickness="2"
+                        CornerRadius="8"
+                        Padding="20"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Center">
+					<StackPanel>
+						<TextBlock Text="Приглашение в партию"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="19"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,14" />
+
+						<Grid Margin="0,0,0,18">
+							<Grid.ColumnDefinitions>
+								<ColumnDefinition Width="68" />
+								<ColumnDefinition Width="*" />
+							</Grid.ColumnDefinitions>
+
+							<Border Grid.Column="0"
+                                    Width="56"
+                                    Height="56"
+                                    BorderBrush="#D49E43"
+                                    BorderThickness="1.5"
+                                    VerticalAlignment="Top">
+								<Image Source="{Binding FromAvatarImage}"
+                                       Stretch="UniformToFill" />
+							</Border>
+
+							<StackPanel Grid.Column="1" Margin="12,0,0,0">
+								<TextBlock Text="{Binding FromNickname}"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           FontSize="16"
+                                           FontWeight="Bold" />
+								<TextBlock Text="{Binding FromIp, StringFormat=Адрес: {0}}"
+                                           Style="{StaticResource LobbyMutedTextStyle}"
+                                           FontSize="12"
+                                           Margin="0,2,0,6" />
+								<TextBlock Text="{Binding FromBio}"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           FontSize="13"
+                                           TextWrapping="Wrap" />
+							</StackPanel>
+						</Grid>
+
+						<UniformGrid Columns="2">
 							<Button Style="{StaticResource PrimaryButtonStyle}"
-                                    Command="{Binding DataContext.InviteSelectedPlayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    Content="Пригласить"
-                                    Margin="0,0,0,8" />
+                                    Command="{Binding AcceptCommand}"
+                                    Content="Принять приглашение"
+                                    Margin="0,0,8,0" />
 							<Button Style="{StaticResource SecondaryButtonStyle}"
-                                    Command="{Binding DataContext.ClearSelectedPlayerCommand, RelativeSource={RelativeSource AncestorType=UserControl}}"
-                                    Content="Скрыть профиль" />
-						</StackPanel>
-					</Grid>
+                                    Command="{Binding DeclineCommand}"
+                                    Content="Отклонить"
+                                    Margin="8,0,0,0" />
+						</UniformGrid>
+					</StackPanel>
 				</Border>
 			</Grid>
-		</Grid>
-
-		<!-- Строка статуса -->
-		<Border Grid.Row="2"
-                Background="Transparent"
-                BorderBrush="Gray"
-                BorderThickness="0,1,0,0"
-                Padding="20,10">
-			<TextBlock Text="{Binding StatusMessage}"
-                       FontSize="13"
-                       TextTrimming="CharacterEllipsis" />
-		</Border>
-
-		<!-- Модальное окно входящего приглашения -->
-		<Grid Grid.Row="0"
-              Grid.RowSpan="3"
-              Background="#66000000"
-              DataContext="{Binding IncomingInvite}">
-			<Grid.Style>
-				<Style TargetType="Grid">
-					<Setter Property="Visibility" Value="Visible" />
-					<Style.Triggers>
-						<DataTrigger Binding="{Binding DataContext.IncomingInvite, RelativeSource={RelativeSource AncestorType=UserControl}}" Value="{x:Null}">
-							<Setter Property="Visibility" Value="Collapsed" />
-						</DataTrigger>
-					</Style.Triggers>
-				</Style>
-			</Grid.Style>
-
-			<Border Width="430"
-                    Background="#FFFFFF"
-                    BorderBrush="Gray"
-                    BorderThickness="1"
-                    CornerRadius="8"
-                    Padding="20"
-                    TextElement.Foreground="#111827"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center">
-				<StackPanel>
-					<TextBlock Text="Приглашение в партию"
-                               FontSize="18"
-                               FontWeight="Bold"
-                               Margin="0,0,0,14" />
-
-					<Grid Margin="0,0,0,18">
-						<Grid.ColumnDefinitions>
-							<ColumnDefinition Width="68" />
-							<ColumnDefinition Width="*" />
-						</Grid.ColumnDefinitions>
-
-						<Image Grid.Column="0"
-                               Source="{Binding FromAvatarImage}"
-                               Width="56"
-                               Height="56"
-                               Stretch="UniformToFill"
-                               VerticalAlignment="Top" />
-
-						<StackPanel Grid.Column="1" Margin="12,0,0,0">
-							<TextBlock Text="{Binding FromNickname}"
-                                       FontSize="16"
-                                       FontWeight="SemiBold" />
-							<TextBlock Text="{Binding FromIp, StringFormat=Адрес: {0}}"
-                                       FontSize="12"
-                                       Margin="0,2,0,6" />
-							<TextBlock Text="{Binding FromBio}"
-                                       FontSize="13"
-                                       TextWrapping="Wrap" />
-						</StackPanel>
-					</Grid>
-
-					<UniformGrid Columns="2">
-						<Button Style="{StaticResource PrimaryButtonStyle}"
-                                Command="{Binding AcceptCommand}"
-                                Content="Принять приглашение"
-                                Margin="0,0,8,0" />
-						<Button Style="{StaticResource SecondaryButtonStyle}"
-                                Command="{Binding DeclineCommand}"
-                                Content="Отклонить"
-                                Margin="8,0,0,0" />
-					</UniformGrid>
-				</StackPanel>
-			</Border>
 		</Grid>
 	</Grid>
 </UserControl>
