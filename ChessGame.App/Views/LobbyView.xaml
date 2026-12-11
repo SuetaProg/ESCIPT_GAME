@@ -32,6 +32,9 @@
                         Width="260" Height="42" Margin="0,0,0,10"/>
                 <Button Content="Настройки"
                         Command="{Binding OpenSettingsCommand}"
+                        Width="260" Height="42" Margin="0,0,0,10"/>
+                <Button Content="Выход"
+                        Command="{Binding ExitGameCommand}"
                         Width="260" Height="42"/>
             </StackPanel>
 

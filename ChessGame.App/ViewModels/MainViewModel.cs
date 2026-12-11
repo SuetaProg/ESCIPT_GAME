@@ -51,8 +51,8 @@ public sealed class MainViewModel : ViewModelBase
         _applyWindowSize = applyWindowSize;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
-        Lobby = new LobbyViewModel(StartLocalGameAsync, OpenNetworkLobby, OpenSettings, _mainScheduler)
-            .DisposeWith(Disposables);
+        Lobby = new LobbyViewModel(StartLocalGameAsync,OpenNetworkLobby,OpenSettings,_mainScheduler,exitGame:
+            () => System.Windows.Application.Current?.Shutdown()).DisposeWith(Disposables);
 
         _currentViewModel = Lobby;
 

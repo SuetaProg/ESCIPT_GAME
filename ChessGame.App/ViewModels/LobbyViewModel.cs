@@ -11,6 +11,7 @@ public sealed class LobbyViewModel : ViewModelBase
     private readonly Func<Task> _startLocalGame;
     private readonly Action? _openNetworkLobby;
     private readonly Action? _openSettings;
+    private readonly Action? _exitGame;
 
     private bool _isBusy;
     private string _statusMessage = " ";
@@ -19,11 +20,13 @@ public sealed class LobbyViewModel : ViewModelBase
         Func<Task> startLocalGame,
         Action? openNetworkLobby = null,
         Action? openSettings = null,
-        IScheduler? mainScheduler = null)
+        IScheduler? mainScheduler = null,
+        Action? exitGame = null)
     {
         _startLocalGame = startLocalGame ?? throw new ArgumentNullException(nameof(startLocalGame));
         _openNetworkLobby = openNetworkLobby;
         _openSettings = openSettings;
+        _exitGame = exitGame;
 
         IScheduler scheduler = mainScheduler ?? RxApp.MainThreadScheduler;
         IObservable<bool> canStart = this.WhenAnyValue(x => x.IsBusy).Select(b => !b);
@@ -31,10 +34,12 @@ public sealed class LobbyViewModel : ViewModelBase
         StartLocalGameCommand = ReactiveCommand.CreateFromTask(StartLocalGameAsync, canStart, scheduler);
         OpenNetworkLobbyCommand = ReactiveCommand.Create(OpenNetworkLobbySafe, canStart, scheduler);
         OpenSettingsCommand = ReactiveCommand.Create(() => _openSettings?.Invoke(), canStart, scheduler);
+        ExitGameCommand = ReactiveCommand.Create(() => _exitGame?.Invoke(), canStart, scheduler);
 
         StartLocalGameCommand.ThrownExceptions
             .Merge(OpenNetworkLobbyCommand.ThrownExceptions)
             .Merge(OpenSettingsCommand.ThrownExceptions)
+            .Merge(ExitGameCommand.ThrownExceptions)
             .ObserveOn(scheduler)
             .Subscribe(ex =>
             {
@@ -59,6 +64,7 @@ public sealed class LobbyViewModel : ViewModelBase
     public ReactiveCommand<Unit, Unit> StartLocalGameCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenNetworkLobbyCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenSettingsCommand { get; }
+    public ReactiveCommand<Unit, Unit> ExitGameCommand { get; }
 
     private async Task StartLocalGameAsync()
     {
