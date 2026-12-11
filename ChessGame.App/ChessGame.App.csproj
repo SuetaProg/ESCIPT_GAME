@@ -3,12 +3,14 @@
 	<ItemGroup>
 	  <None Remove="Assets\app-icon.ico" />
 	  <None Remove="Assets\app-icon.png" />
+	  <None Remove="Assets\board-bg.png" />
 	  <None Remove="Assets\button-bg.png" />
 	  <None Remove="Assets\default-avatar.png" />
 	  <None Remove="Assets\lobby-bg.png" />
 	</ItemGroup>
 
 	<ItemGroup>
+	  <Resource Include="Assets\board-bg.png" />
 	  <Resource Include="Assets\default-avatar.png" />
 	</ItemGroup>
 

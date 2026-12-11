@@ -222,49 +222,59 @@
                     </UniformGrid>
 
                     <Border Grid.Row="1" Grid.Column="1" BorderBrush="Black" BorderThickness="1" Width="482" Height="482">
-                        <ItemsControl ItemsSource="{Binding Cells}" Width="480" Height="480">
-                            <ItemsControl.ItemsPanel>
-                                <ItemsPanelTemplate>
-                                    <UniformGrid Rows="8" Columns="8"/>
-                                </ItemsPanelTemplate>
-                            </ItemsControl.ItemsPanel>
-                            <ItemsControl.ItemTemplate>
-                                <DataTemplate>
-                                    <Button Content="{Binding PieceSymbol}"
-                                            Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
-                                            CommandParameter="{Binding Position}"
-                                            Width="60"
-                                            Height="60"
-                                            Background="{Binding IsLightSquare, Converter={StaticResource BoolToLightSquareConverter}}"
-                                            BorderBrush="Gray" BorderThickness="1">
-                                        <Button.Style>
-                                            <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                <Setter Property="FontSize" Value="20"/>
-                                                <Style.Triggers>
-                                                    <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                        <Setter Property="Background" Value="LightBlue"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
-                                                        <Setter Property="Background" Value="LightGreen"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
-                                                        <Setter Property="Background" Value="LightCoral"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsLastMove}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="Gold"/>
-                                                        <Setter Property="BorderThickness" Value="2"/>
-                                                    </DataTrigger>
-                                                    <DataTrigger Binding="{Binding IsInCheck}" Value="True">
-                                                        <Setter Property="BorderBrush" Value="Red"/>
-                                                        <Setter Property="BorderThickness" Value="2"/>
-                                                    </DataTrigger>
-                                                </Style.Triggers>
-                                            </Style>
-                                        </Button.Style>
-                                    </Button>
-                                </DataTemplate>
-                            </ItemsControl.ItemTemplate>
-                        </ItemsControl>
+                        <Grid Width="480" Height="480">
+                            <Image Source="pack://application:,,,/Assets/board-bg.png"
+                                   Stretch="Fill"
+                                   IsHitTestVisible="False"/>
+
+                            <ItemsControl ItemsSource="{Binding Cells}" Width="480" Height="480">
+                                <ItemsControl.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="8" Columns="8"/>
+                                    </ItemsPanelTemplate>
+                                </ItemsControl.ItemsPanel>
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button Content="{Binding PieceSymbol}"
+                                                Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding Position}"
+                                                Width="60"
+                                                Height="60"
+                                                Background="Transparent"
+                                                BorderBrush="Transparent"
+                                                BorderThickness="1">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
+                                                    <Setter Property="FontSize" Value="20"/>
+                                                    <Setter Property="Background" Value="Transparent"/>
+                                                    <Setter Property="BorderBrush" Value="Transparent"/>
+                                                    <Setter Property="BorderThickness" Value="1"/>
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                                            <Setter Property="Background" Value="#8064B5F6"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
+                                                            <Setter Property="Background" Value="#8081C784"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
+                                                            <Setter Property="Background" Value="#80E57373"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsLastMove}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="Gold"/>
+                                                            <Setter Property="BorderThickness" Value="2"/>
+                                                        </DataTrigger>
+                                                        <DataTrigger Binding="{Binding IsInCheck}" Value="True">
+                                                            <Setter Property="BorderBrush" Value="Red"/>
+                                                            <Setter Property="BorderThickness" Value="2"/>
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </Grid>
                     </Border>
                 </Grid>
             </Viewbox>
