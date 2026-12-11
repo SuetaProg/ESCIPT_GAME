@@ -1,7 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
 	<ItemGroup>
-	  <None Remove="Assets\default-avatar.png" />
+	  <None Remove="Assets\button-bg.png" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -12,19 +12,16 @@
 		<PackageReference Include="ReactiveUI.WPF" Version="20.1.1" />
 	</ItemGroup>
 
-	<ItemGroup>
-	  <Resource Include="Assets\default-avatar.png" />
-	</ItemGroup>
-
+	
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
 		<TargetFramework>net9.0-windows</TargetFramework>
 		<Nullable>enable</Nullable>
 		<ImplicitUsings>enable</ImplicitUsings>
 		<UseWPF>true</UseWPF>
+		<ApplicationIcon>Assets\app-icon.ico</ApplicationIcon>
 	</PropertyGroup>
 
-	<!-- Настройки сборки в один самодостаточный .exe для релиза -->
 	<PropertyGroup>
 		<PublishSingleFile>true</PublishSingleFile>
 		<SelfContained>true</SelfContained>

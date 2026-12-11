@@ -24,10 +24,19 @@ public partial class App : Application
         int startupWidth = initialSettings.WindowWidth > 0 ? initialSettings.WindowWidth : DefaultFullHdWidth;
         int startupHeight = initialSettings.WindowHeight > 0 ? initialSettings.WindowHeight : DefaultFullHdHeight;
 
+        bool resetToDefault = false;
         if (startupWidth < DefaultFullHdWidth || startupHeight < DefaultFullHdHeight)
         {
             startupWidth = DefaultFullHdWidth;
             startupHeight = DefaultFullHdHeight;
+            resetToDefault = true;
+        }
+
+        if (resetToDefault)
+        {
+            initialSettings.WindowWidth = startupWidth;
+            initialSettings.WindowHeight = startupHeight;
+            settingsService.Save(initialSettings);
         }
 
         var mainWindow = new MainWindow

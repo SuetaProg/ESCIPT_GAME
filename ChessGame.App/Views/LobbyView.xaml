@@ -3,41 +3,138 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:local="clr-namespace:ChessGame.App.ViewModels"
              mc:Ignorable="d"
-             d:DesignHeight="450" d:DesignWidth="800">
-    <Viewbox Stretch="Uniform"
-             StretchDirection="Both"
-             MaxWidth="1200"
-             MaxHeight="820"
-             Margin="28"
-             HorizontalAlignment="Center"
-             VerticalAlignment="Center">
-        <Grid Width="560" Margin="20">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+             d:DesignHeight="1080" d:DesignWidth="1920">
+    <UserControl.Resources>
+        <LinearGradientBrush x:Key="GoldTextBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#F3D179" Offset="0.0"/>
+            <GradientStop Color="#D49E43" Offset="0.55"/>
+            <GradientStop Color="#F7DF9C" Offset="1.0"/>
+        </LinearGradientBrush>
 
-            <TextBlock Grid.Row="0" Text="Шахматы" FontSize="32" FontWeight="Bold"
-                       HorizontalAlignment="Center" Margin="0,0,0,32"/>
+        <LinearGradientBrush x:Key="GoldHoverBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFF6D1" Offset="0.0"/>
+            <GradientStop Color="#F2BD57" Offset="0.55"/>
+            <GradientStop Color="#FFF9E0" Offset="1.0"/>
+        </LinearGradientBrush>
 
-            <StackPanel Grid.Row="1" HorizontalAlignment="Center" Margin="0,0,0,20">
-                <Button Content="Играть 1 на 1 (один ПК)"
-                        Command="{Binding StartLocalGameCommand}"
-                        Width="260" Height="42" Margin="0,0,0,10"/>
-                <Button Content="Сетевая игра"
-                        Command="{Binding OpenNetworkLobbyCommand}"
-                        Width="260" Height="42" Margin="0,0,0,10"/>
-                <Button Content="Настройки"
-                        Command="{Binding OpenSettingsCommand}"
-                        Width="260" Height="42" Margin="0,0,0,10"/>
-                <Button Content="Выход"
-                        Command="{Binding ExitGameCommand}"
-                        Width="260" Height="42"/>
-            </StackPanel>
+        <Style x:Key="LobbyTexturedButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Width" Value="220"/>
+            <Setter Property="Height" Value="36"/>
+            <Setter Property="Margin" Value="0,0,0,8"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="ButtonRoot">
+                            <!-- Базовая текстура кнопки -->
+                            <Image x:Name="BtnBgImage"
+                                   Source="pack://application:,,,/Assets/button-bg.png"
+                                   Stretch="Fill"/>
 
-        </Grid>
-    </Viewbox>
+                            <!-- Усиленная подсветка по форме самой текстуры (через OpacityMask) -->
+                            <Border x:Name="HoverOverlay"
+                                    Background="#58F5CE6B"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+                                <Border.OpacityMask>
+                                    <ImageBrush ImageSource="pack://application:,,,/Assets/button-bg.png"
+                                                Stretch="Fill"/>
+                                </Border.OpacityMask>
+                            </Border>
+
+                            <!-- Обёртка с золотым свечением текста -->
+                            <Border x:Name="TextGlowBorder"
+                                    Background="Transparent"
+                                    Opacity="0"
+                                    IsHitTestVisible="False">
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#FFD875"
+                                                      BlurRadius="12"
+                                                      ShadowDepth="0"
+                                                      Opacity="0.9"/>
+                                </Border.Effect>
+                            </Border>
+
+                            <ContentPresenter x:Name="BtnContent"
+                                              HorizontalAlignment="Center"
+                                              VerticalAlignment="Center"
+                                              Margin="14,4,14,4"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+                                <Setter TargetName="TextGlowBorder" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.03" ScaleY="1.03"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="HoverOverlay" Property="Background" Value="#82FFE082"/>
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+                                <Setter TargetName="BtnBgImage" Property="Opacity" Value="0.92"/>
+                                <Setter TargetName="BtnContent" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <TranslateTransform Y="1"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid ClipToBounds="True">
+        <!-- Задний фон всего лобби -->
+        <Image x:Name="LobbyBgImage"
+               Source="pack://application:,,,/Assets/lobby-bg.png"
+               Stretch="UniformToFill"
+               HorizontalAlignment="Center"
+               VerticalAlignment="Center"/>
+
+        <!-- Блок кнопок масштабируется от разрешения и стоит между значком и доской -->
+        <StackPanel Width="240"
+                    Margin="0,95,0,0"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    RenderTransformOrigin="0.5,0.5">
+            <StackPanel.RenderTransform>
+                <TransformGroup>
+                    <ScaleTransform x:Name="MenuScaleTransform" ScaleX="3" ScaleY="3"/>
+                    <TranslateTransform x:Name="MenuTranslateTransform" Y="-35"/>
+                </TransformGroup>
+            </StackPanel.RenderTransform>
+
+            <Button Content="Играть 1 на 1 (один ПК)"
+                    Command="{Binding StartLocalGameCommand}"
+                    Style="{StaticResource LobbyTexturedButtonStyle}"/>
+            <Button Content="Сетевая игра"
+                    Command="{Binding OpenNetworkLobbyCommand}"
+                    Style="{StaticResource LobbyTexturedButtonStyle}"/>
+            <Button Content="Настройки"
+                    Command="{Binding OpenSettingsCommand}"
+                    Style="{StaticResource LobbyTexturedButtonStyle}"/>
+            <Button Content="Выход"
+                    Command="{Binding ExitGameCommand}"
+                    Style="{StaticResource LobbyTexturedButtonStyle}"
+                    Margin="0"/>
+        </StackPanel>
+    </Grid>
 </UserControl>
