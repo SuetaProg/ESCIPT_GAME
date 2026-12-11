@@ -1,5 +1,5 @@
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
+using System.Collections.Concurrent;
+using System.Windows.Media.Imaging;
 using ChessGame.Core.Models;
 using ChessGame.Core.Models.Pieces;
 using ReactiveUI;
@@ -8,46 +8,53 @@ namespace ChessGame.App.ViewModels;
 
 public sealed class CellViewModel : ViewModelBase
 {
-    private PieceType? _pieceType;
-    private PieceColor? _pieceColor;
+    private static readonly ConcurrentDictionary<(ChessGame.Core.Models.PieceColor, ChessGame.Core.Models.PieceType), BitmapImage?> ImageCache = new();
+
+    private ChessGame.Core.Models.PieceType? _pieceType;
+    private ChessGame.Core.Models.PieceColor? _pieceColor;
     private bool _isSelected;
     private bool _isLegalMoveTarget;
     private bool _isCaptureTarget;
     private bool _isLastMove;
     private bool _isInCheck;
-
-    private readonly ObservableAsPropertyHelper<bool> _hasPiece;
-    private readonly ObservableAsPropertyHelper<string> _pieceSymbol;
+    private BitmapImage? _pieceImage;
 
     public CellViewModel(Position position)
     {
         Position = position;
-
-        _hasPiece = this.WhenAnyValue(x => x.PieceType)
-            .Select(t => t.HasValue)
-            .ToProperty(this, x => x.HasPiece)
-            .DisposeWith(Disposables);
-
-        _pieceSymbol = this.WhenAnyValue(x => x.PieceType, x => x.PieceColor)
-            .Select(t => GetPieceSymbol(t.Item1, t.Item2))
-            .ToProperty(this, x => x.PieceSymbol)
-            .DisposeWith(Disposables);
     }
 
     public Position Position { get; }
     public string Notation => Position.ToAlgebraic();
     public bool IsLightSquare => (Position.Row + Position.Col) % 2 == 0;
 
-    public PieceType? PieceType
+    public ChessGame.Core.Models.PieceType? PieceType
     {
         get => _pieceType;
-        set => this.RaiseAndSetIfChanged(ref _pieceType, value);
+        set
+        {
+            if (_pieceType == value)
+                return;
+
+            _pieceType = value;
+            this.RaisePropertyChanged(nameof(PieceType));
+            this.RaisePropertyChanged(nameof(HasPiece));
+            PieceImage = GetPieceImage(_pieceType, _pieceColor);
+        }
     }
 
-    public PieceColor? PieceColor
+    public ChessGame.Core.Models.PieceColor? PieceColor
     {
         get => _pieceColor;
-        set => this.RaiseAndSetIfChanged(ref _pieceColor, value);
+        set
+        {
+            if (_pieceColor == value)
+                return;
+
+            _pieceColor = value;
+            this.RaisePropertyChanged(nameof(PieceColor));
+            PieceImage = GetPieceImage(_pieceType, _pieceColor);
+        }
     }
 
     public bool IsSelected
@@ -80,13 +87,40 @@ public sealed class CellViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _isInCheck, value);
     }
 
-    public bool HasPiece => _hasPiece.Value;
-    public string PieceSymbol => _pieceSymbol.Value;
+    public bool HasPiece => _pieceType.HasValue;
+
+    public BitmapImage? PieceImage
+    {
+        get => _pieceImage;
+        private set => this.RaiseAndSetIfChanged(ref _pieceImage, value);
+    }
 
     public void UpdatePiece(Piece? piece)
     {
-        PieceType = piece?.Type;
-        PieceColor = piece?.Color;
+        ChessGame.Core.Models.PieceType? nextType = piece?.Type;
+        ChessGame.Core.Models.PieceColor? nextColor = piece?.Color;
+
+        bool typeChanged = _pieceType != nextType;
+        bool colorChanged = _pieceColor != nextColor;
+
+        if (!typeChanged && !colorChanged)
+            return;
+
+        _pieceType = nextType;
+        _pieceColor = nextColor;
+
+        if (typeChanged)
+        {
+            this.RaisePropertyChanged(nameof(PieceType));
+            this.RaisePropertyChanged(nameof(HasPiece));
+        }
+
+        if (colorChanged)
+        {
+            this.RaisePropertyChanged(nameof(PieceColor));
+        }
+
+        PieceImage = GetPieceImage(_pieceType, _pieceColor);
     }
 
     public void ClearHighlights()
@@ -96,24 +130,50 @@ public sealed class CellViewModel : ViewModelBase
         IsCaptureTarget = false;
     }
 
-    private static string GetPieceSymbol(ChessGame.Core.Models.PieceType? type, ChessGame.Core.Models.PieceColor? color)
+    private static BitmapImage? GetPieceImage(
+        ChessGame.Core.Models.PieceType? type,
+        ChessGame.Core.Models.PieceColor? color)
     {
-        if (!type.HasValue || !color.HasValue) return string.Empty;
-        return (color.Value, type.Value) switch
+        if (!type.HasValue || !color.HasValue)
+            return null;
+
+        return ImageCache.GetOrAdd((color.Value, type.Value), static key => LoadPieceImage(key.Item1, key.Item2));
+    }
+
+    private static BitmapImage? LoadPieceImage(
+        ChessGame.Core.Models.PieceColor color,
+        ChessGame.Core.Models.PieceType type)
+    {
+        string colorPrefix = color == ChessGame.Core.Models.PieceColor.White ? "w" : "b";
+        string pieceName = type switch
         {
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.King) => "♔",
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.Queen) => "♕",
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.Rook) => "♖",
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.Bishop) => "♗",
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.Knight) => "♘",
-            (ChessGame.Core.Models.PieceColor.White, ChessGame.Core.Models.PieceType.Pawn) => "♙",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.King) => "♚",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.Queen) => "♛",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.Rook) => "♜",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.Bishop) => "♝",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.Knight) => "♞",
-            (ChessGame.Core.Models.PieceColor.Black, ChessGame.Core.Models.PieceType.Pawn) => "♟",
+            ChessGame.Core.Models.PieceType.King => "king",
+            ChessGame.Core.Models.PieceType.Queen => "queen",
+            ChessGame.Core.Models.PieceType.Rook => "rook",
+            ChessGame.Core.Models.PieceType.Bishop => "bishop",
+            ChessGame.Core.Models.PieceType.Knight => "knight",
+            ChessGame.Core.Models.PieceType.Pawn => "pawn",
             _ => string.Empty
         };
+
+        if (string.IsNullOrEmpty(pieceName))
+            return null;
+
+        string uriString = $"pack://application:,,,/ChessGame.App;component/Assets/Pieces/{colorPrefix}_{pieceName}.png";
+
+        try
+        {
+            var bitmap = new BitmapImage();
+            bitmap.BeginInit();
+            bitmap.CacheOption = BitmapCacheOption.OnLoad;
+            bitmap.UriSource = new Uri(uriString, UriKind.Absolute);
+            bitmap.EndInit();
+            bitmap.Freeze();
+            return bitmap;
+        }
+        catch
+        {
+            return null;
+        }
     }
 }

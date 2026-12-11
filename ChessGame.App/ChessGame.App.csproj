@@ -5,8 +5,32 @@
 	  <None Remove="Assets\app-icon.png" />
 	  <None Remove="Assets\board-bg.png" />
 	  <None Remove="Assets\button-bg.png" />
+	  <None Remove="Assets\b_bishop.png" />
+	  <None Remove="Assets\b_king.png" />
+	  <None Remove="Assets\b_knight.png" />
+	  <None Remove="Assets\b_pawn.png" />
+	  <None Remove="Assets\b_queen.png" />
+	  <None Remove="Assets\b_rook.png" />
 	  <None Remove="Assets\default-avatar.png" />
 	  <None Remove="Assets\lobby-bg.png" />
+	  <None Remove="Assets\Pieces\b_bishop.png" />
+	  <None Remove="Assets\Pieces\b_king.png" />
+	  <None Remove="Assets\Pieces\b_knight.png" />
+	  <None Remove="Assets\Pieces\b_pawn.png" />
+	  <None Remove="Assets\Pieces\b_queen.png" />
+	  <None Remove="Assets\Pieces\b_rook.png" />
+	  <None Remove="Assets\Pieces\w_bishop.png" />
+	  <None Remove="Assets\Pieces\w_king.png" />
+	  <None Remove="Assets\Pieces\w_knight.png" />
+	  <None Remove="Assets\Pieces\w_pawn.png" />
+	  <None Remove="Assets\Pieces\w_queen.png" />
+	  <None Remove="Assets\Pieces\w_rook.png" />
+	  <None Remove="Assets\w_bishop.png" />
+	  <None Remove="Assets\w_king.png" />
+	  <None Remove="Assets\w_knight.png" />
+	  <None Remove="Assets\w_pawn.png" />
+	  <None Remove="Assets\w_queen.png" />
+	  <None Remove="Assets\w_rook.png" />
 	</ItemGroup>
 
 	<ItemGroup>
@@ -28,6 +52,18 @@
 	  <Resource Include="Assets\button-bg.png" />
 	  <Resource Include="Assets\lobby-bg.png" />
 	  <Resource Include="Assets\bg.png" />
+	  <Resource Include="Assets\Pieces\b_bishop.png" />
+	  <Resource Include="Assets\Pieces\b_king.png" />
+	  <Resource Include="Assets\Pieces\b_knight.png" />
+	  <Resource Include="Assets\Pieces\b_pawn.png" />
+	  <Resource Include="Assets\Pieces\b_queen.png" />
+	  <Resource Include="Assets\Pieces\b_rook.png" />
+	  <Resource Include="Assets\Pieces\w_bishop.png" />
+	  <Resource Include="Assets\Pieces\w_king.png" />
+	  <Resource Include="Assets\Pieces\w_knight.png" />
+	  <Resource Include="Assets\Pieces\w_pawn.png" />
+	  <Resource Include="Assets\Pieces\w_queen.png" />
+	  <Resource Include="Assets\Pieces\w_rook.png" />
 	</ItemGroup>
 
 	

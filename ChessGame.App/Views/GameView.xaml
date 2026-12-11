@@ -22,6 +22,12 @@
             <GradientStop Color="#FFF9E0" Offset="1.0"/>
         </LinearGradientBrush>
 
+        <LinearGradientBrush x:Key="GoldLegalMoveOutlineBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#FFF6C869" Offset="0.0"/>
+            <GradientStop Color="#FFD49E43" Offset="0.55"/>
+            <GradientStop Color="#FFFFE69C" Offset="1.0"/>
+        </LinearGradientBrush>
+
         <LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1">
             <GradientStop Color="#CC1A1510" Offset="0.0"/>
             <GradientStop Color="#D9110E0B" Offset="1.0"/>
@@ -137,6 +143,115 @@
                 </Setter.Value>
             </Setter>
         </Style>
+
+        <Style x:Key="ChessCellButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="SnapsToDevicePixels" Value="True"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="CellRoot" Background="Transparent" SnapsToDevicePixels="True">
+                            <!-- Последний ход -->
+                            <Border x:Name="LastMoveLayer"
+                                    Background="#45E6B84C"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Выбранная клетка -->
+                            <Border x:Name="SelectedLayer"
+                                    Background="#665AA9E6"
+                                    BorderBrush="#90CAF9"
+                                    BorderThickness="2"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Шах королю -->
+                            <Border x:Name="CheckLayer"
+                                    Background="#66E53935"
+                                    BorderBrush="#FF5252"
+                                    BorderThickness="2.5"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Золотистая рамочка возможного хода -->
+                            <Border x:Name="LegalMoveGoldOutline"
+                                    Margin="3"
+                                    Background="#18F5CE6B"
+                                    BorderBrush="{StaticResource GoldLegalMoveOutlineBrush}"
+                                    BorderThickness="2.5"
+                                    CornerRadius="3"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Подсветка клетки взятия фигуры -->
+                            <Border x:Name="CaptureCellLayer"
+                                    Background="#45E53935"
+                                    BorderBrush="#EF5350"
+                                    BorderThickness="2.5"
+                                    CornerRadius="2"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Угловой маркер взятия -->
+                            <Ellipse x:Name="CaptureRing"
+                                     Width="46"
+                                     Height="46"
+                                     Stroke="#FF6B6B"
+                                     StrokeThickness="2.5"
+                                     StrokeDashArray="4 2"
+                                     Fill="Transparent"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     Opacity="0"
+                                     IsHitTestVisible="False"/>
+
+                            <!-- Наведение курсора -->
+                            <Border x:Name="HoverLayer"
+                                    Background="#22FFFFFF"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <!-- Текстура фигуры -->
+                            <Image x:Name="PieceImage"
+                                   Source="{Binding PieceImage}"
+                                   Width="48"
+                                   Height="48"
+                                   Stretch="Uniform"
+                                   HorizontalAlignment="Center"
+                                   VerticalAlignment="Center"
+                                   SnapsToDevicePixels="True"
+                                   UseLayoutRounding="True"
+                                   IsHitTestVisible="False"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HoverLayer" Property="Opacity" Value="1"/>
+                            </Trigger>
+                            <DataTrigger Binding="{Binding IsLastMove}" Value="True">
+                                <Setter TargetName="LastMoveLayer" Property="Opacity" Value="1"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                                <Setter TargetName="SelectedLayer" Property="Opacity" Value="1"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
+                                <Setter TargetName="LegalMoveGoldOutline" Property="Opacity" Value="1"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
+                                <Setter TargetName="CaptureCellLayer" Property="Opacity" Value="1"/>
+                                <Setter TargetName="CaptureRing" Property="Opacity" Value="1"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding IsInCheck}" Value="True">
+                                <Setter TargetName="CheckLayer" Property="Opacity" Value="1"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
     </UserControl.Resources>
 
     <Grid ClipToBounds="True">
@@ -158,6 +273,7 @@
             <!-- Доска с равномерным масштабированием и координатами по периметру -->
             <Viewbox Grid.Column="0"
                      Stretch="Uniform"
+                     StretchDirection="Both"
                      Margin="32"
                      HorizontalAlignment="Center"
                      VerticalAlignment="Center">
@@ -227,7 +343,10 @@
                                    Stretch="Fill"
                                    IsHitTestVisible="False"/>
 
-                            <ItemsControl ItemsSource="{Binding Cells}" Width="480" Height="480">
+                            <ItemsControl ItemsSource="{Binding Cells}"
+                                          Width="480"
+                                          Height="480"
+                                          VirtualizingPanel.IsVirtualizing="False">
                                 <ItemsControl.ItemsPanel>
                                     <ItemsPanelTemplate>
                                         <UniformGrid Rows="8" Columns="8"/>
@@ -235,42 +354,11 @@
                                 </ItemsControl.ItemsPanel>
                                 <ItemsControl.ItemTemplate>
                                     <DataTemplate>
-                                        <Button Content="{Binding PieceSymbol}"
-                                                Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                        <Button Command="{Binding DataContext.CellClickCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                                                 CommandParameter="{Binding Position}"
+                                                Style="{StaticResource ChessCellButtonStyle}"
                                                 Width="60"
-                                                Height="60"
-                                                Background="Transparent"
-                                                BorderBrush="Transparent"
-                                                BorderThickness="1">
-                                            <Button.Style>
-                                                <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-                                                    <Setter Property="FontSize" Value="20"/>
-                                                    <Setter Property="Background" Value="Transparent"/>
-                                                    <Setter Property="BorderBrush" Value="Transparent"/>
-                                                    <Setter Property="BorderThickness" Value="1"/>
-                                                    <Style.Triggers>
-                                                        <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                            <Setter Property="Background" Value="#8064B5F6"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
-                                                            <Setter Property="Background" Value="#8081C784"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
-                                                            <Setter Property="Background" Value="#80E57373"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding IsLastMove}" Value="True">
-                                                            <Setter Property="BorderBrush" Value="Gold"/>
-                                                            <Setter Property="BorderThickness" Value="2"/>
-                                                        </DataTrigger>
-                                                        <DataTrigger Binding="{Binding IsInCheck}" Value="True">
-                                                            <Setter Property="BorderBrush" Value="Red"/>
-                                                            <Setter Property="BorderThickness" Value="2"/>
-                                                        </DataTrigger>
-                                                    </Style.Triggers>
-                                                </Style>
-                                            </Button.Style>
-                                        </Button>
+                                                Height="60"/>
                                     </DataTemplate>
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
