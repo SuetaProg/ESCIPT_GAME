@@ -14,6 +14,8 @@ public class LocalGameSession : IGameSession
     private readonly RuleEngine _ruleEngine = new RuleEngine();
     private readonly List<Move> _moveHistory = new List<Move>();
     private readonly SemaphoreSlim _gate = new SemaphoreSlim(1, 1);
+    private TimeControl _timeControl = TimeControl.None;
+    private ChessClock? _clock;
     private bool _disposed;
 
     // Свойства
@@ -26,7 +28,11 @@ public class LocalGameSession : IGameSession
     public PieceColor? LocalPlayerColor => null;
     public bool IsMyTurn => true;
 
+    public TimeSpan? WhiteRemaining => _clock?.WhiteRemaining;
+    public TimeSpan? BlackRemaining => _clock?.BlackRemaining;
+    
     // События
+    public event EventHandler<PieceColor>? TimeExpired;
     public event EventHandler<Move>? MoveReceived;
     public event EventHandler<string>? ConnectionClosed;
 
@@ -45,6 +51,19 @@ public class LocalGameSession : IGameSession
         LastMoveWasCapture = false;
         Board.SetupStandardPosition(upwardColor);
         Status = _ruleEngine.GetGameStatus(Board);
+        RestartClock();
+    }
+
+    private void RestartClock()
+    {
+        _clock?.Dispose();
+        _clock = null;
+        if (_timeControl.IsEnabled)
+        {
+            _clock = new ChessClock(_timeControl.InitialTime);
+            _clock.FlagFell += OnFlagFell;
+            _clock.Start(PieceColor.White); // часы белых идут со старта партии
+        }
     }
 
     public async Task StartAsync(CancellationToken cancellationToken = default)
@@ -71,7 +90,7 @@ public class LocalGameSession : IGameSession
 
         return _ruleEngine.GetLegalMoves(Board, from);
     }
-//
+    
     public async Task<IReadOnlyList<Position>> GetLegalMovesAsync(Position from, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);

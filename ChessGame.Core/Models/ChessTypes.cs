@@ -10,7 +10,7 @@ public enum PieceColor {White,Black}
 
 public enum PieceType {Pawn,Rook,Knight,Bishop,Queen,King}
 
-public enum GameStatus {InProgress,Check,Checkmate,Stalemate,Draw}
+public enum GameStatus {InProgress,Check,Checkmate,Stalemate,Draw,Timeout}
 
 public static class PieceColorExtensions
 {
