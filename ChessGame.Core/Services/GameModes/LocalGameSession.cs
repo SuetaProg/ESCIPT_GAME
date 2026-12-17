@@ -44,6 +44,8 @@ public class LocalGameSession : IGameSession
     }
 
     // Методы
+    public void SetTimeControl(TimeControl timeControl) => _timeControl = timeControl;
+    
     public void StartNewGame(PieceColor upwardColor = PieceColor.White)
     {
         _moveHistory.Clear();
@@ -66,6 +68,17 @@ public class LocalGameSession : IGameSession
         }
     }
 
+    private void OnFlagFell(object? sender, PieceColor loser)
+    {
+        if (_disposed || IsTerminal(Status)) return;
+        _clock?.Pause();
+        Status = GameStatus.Timeout;
+        TimeExpired?.Invoke(this, loser);
+    }
+
+    private static bool IsTerminal(GameStatus s) =>
+        s is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw or GameStatus.Timeout;
+
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -83,11 +96,7 @@ public class LocalGameSession : IGameSession
 
     public List<Position> GetLegalMovesForSquare(Position from)
     {
-        if (Status == GameStatus.Checkmate || Status == GameStatus.Stalemate || Status == GameStatus.Draw)
-        {
-            return new List<Position>();
-        }
-
+        if (IsTerminal(Status)) return new List<Position>();
         return _ruleEngine.GetLegalMoves(Board, from);
     }
     
@@ -109,33 +118,15 @@ public class LocalGameSession : IGameSession
 
     public bool TryMakeMove(Move move)
     {
-        if (Status == GameStatus.Checkmate || Status == GameStatus.Stalemate || Status == GameStatus.Draw)
-        {
-            return false;
-        }
-
-        List<Position> legalTargets = _ruleEngine.GetLegalMoves(Board, move.From);
-        bool isLegal = false;
-
-        foreach (Position target in legalTargets)
-        {
-            if (target == move.To)
-            {
-                isLegal = true;
-                break;
-            }
-        }
-
-        if (!isLegal)
-        {
-            return false;
-        }
+        if (IsTerminal(Status)) return false;
+        if (!_ruleEngine.GetLegalMoves(Board, move.From).Contains(move.To)) return false;
 
         LastMoveWasCapture = Board.WillBeCapture(move);
         Board.ApplyMove(move);
         LastMove = move;
         _moveHistory.Add(move);
         Status = _ruleEngine.GetGameStatus(Board);
+        _clock?.Switch();
         MoveReceived?.Invoke(this, move);
 
         return true;
@@ -144,53 +135,36 @@ public class LocalGameSession : IGameSession
     public async Task<bool> TryMakeMoveAsync(Move move, CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
-
         bool moved = false;
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
             moved = await Task.Run(() =>
             {
-                if (Status == GameStatus.Checkmate || Status == GameStatus.Stalemate || Status == GameStatus.Draw)
-                {
-                    return false;
-                }
-
-                List<Position> legalTargets = _ruleEngine.GetLegalMoves(Board, move.From);
-                if (!legalTargets.Contains(move.To))
-                {
-                    return false;
-                }
+                if (IsTerminal(Status)) return false;
+                if (!_ruleEngine.GetLegalMoves(Board, move.From).Contains(move.To)) return false;
 
                 LastMoveWasCapture = Board.WillBeCapture(move);
                 Board.ApplyMove(move);
                 LastMove = move;
                 _moveHistory.Add(move);
                 Status = _ruleEngine.GetGameStatus(Board);
+                _clock?.Switch();
                 return true;
             }, cancellationToken).ConfigureAwait(false);
         }
-        finally
-        {
-            _gate.Release();
-        }
+        finally { _gate.Release(); }
 
-        if (moved)
-        {
-            MoveReceived?.Invoke(this, move);
-        }
-
+        if (moved) MoveReceived?.Invoke(this, move);
         return moved;
     }
 
     public void Dispose()
     {
-        if (_disposed)
-        {
-            return;
-        }
+        if (_disposed) return;
 
         _disposed = true;
+        _clock?.Dispose();
         _gate.Dispose();
     }
 }
