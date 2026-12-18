@@ -11,6 +11,7 @@ public partial class App : Application
 {
     private const int DefaultFullHdWidth = 1920;
     private const int DefaultFullHdHeight = 1080;
+    private NAudioAudioService? _audioService;
 
     private MainViewModel? _mainViewModel;
 
@@ -52,7 +53,13 @@ public partial class App : Application
         Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory =
             (ip, port, ct) => Task.FromResult<IGameSession>(new NetworkSession(isHost: false, hostIp: ip, port: port));
 
-        IAudioService audioService = new WpfAudioService();
+        _audioService = new NAudioAudioService();
+        _audioService.SetEffectsVolume(initialSettings.EffectsVolume);
+        _audioService.SetMusicVolume(initialSettings.MusicVolume);
+        _audioService.SetEffectsEnabled(initialSettings.EffectsEnabled);
+        _audioService.SetMusicEnabled(initialSettings.MusicEnabled);
+        IAudioService audioService = _audioService;
+
         _mainViewModel = new MainViewModel(
             audioService,
             hostSessionFactory: hostSessionFactory,
@@ -85,6 +92,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _mainViewModel?.Dispose();
+        _audioService?.Dispose();
         base.OnExit(e);
     }
 }

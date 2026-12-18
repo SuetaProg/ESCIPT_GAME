@@ -1,3 +1,4 @@
+using ChessGame.App.Services;
 using ChessGame.Core.Models;
 using ChessGame.Core.Models.Pieces;
 using ChessGame.Core.Services.Audio;
@@ -39,6 +40,21 @@ public sealed class GameViewModel : ViewModelBase
     private bool _isFlipped;
     private string _feedbackMessage = string.Empty;
     private PieceType _selectedPromotionPiece = PieceType.Queen;
+    
+    // Время и статистика
+    private readonly SettingsService? _settingsService;
+    private bool _resultRecorded;
+    private string _whiteTimeText = string.Empty;
+    private string _blackTimeText = string.Empty;
+    private bool _isClockVisible;
+    private bool _isWhiteClockActive;
+    private bool _isBlackClockActive;
+
+    public string WhiteTimeText { get => _whiteTimeText; private set => this.RaiseAndSetIfChanged(ref _whiteTimeText, value); }
+    public string BlackTimeText { get => _blackTimeText; private set => this.RaiseAndSetIfChanged(ref _blackTimeText, value); }
+    public bool IsClockVisible { get => _isClockVisible; private set => this.RaiseAndSetIfChanged(ref _isClockVisible, value); }
+    public bool IsWhiteClockActive { get => _isWhiteClockActive; private set => this.RaiseAndSetIfChanged(ref _isWhiteClockActive, value); }
+    public bool IsBlackClockActive { get => _isBlackClockActive; private set => this.RaiseAndSetIfChanged(ref _isBlackClockActive, value); }
 
     private readonly ObservableAsPropertyHelper<bool> _isGameOver;
     private readonly ObservableAsPropertyHelper<bool> _canMakeMove;
@@ -58,8 +74,10 @@ public sealed class GameViewModel : ViewModelBase
         IScheduler? mainScheduler = null,
         string? opponentNickname = null,
         string? opponentBio = null,
-        string? opponentAvatarBase64 = null)
+        string? opponentAvatarBase64 = null,
+        SettingsService? settingsService = null)
     {
+        _settingsService = settingsService;
         _session = session ?? throw new ArgumentNullException(nameof(session));
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
         _navigateToLobby = navigateToLobby;
@@ -141,6 +159,7 @@ public sealed class GameViewModel : ViewModelBase
                     GameStatus.Checkmate => t.Item5,
                     GameStatus.Stalemate => "Ничья — пат",
                     GameStatus.Draw => "Ничья",
+                    GameStatus.Timeout => t.Item5,
                     _ => t.Item3
                 };
             })
@@ -181,6 +200,18 @@ public sealed class GameViewModel : ViewModelBase
             .Select(e => e.EventArgs)
             .ObserveOn(_mainScheduler)
             .Subscribe(OnConnectionClosed)
+            .DisposeWith(Disposables);
+
+        Observable.FromEventPattern<PieceColor>(
+                h => _session.TimeExpired += h,
+                h => _session.TimeExpired -= h)
+            .Select(e => e.EventArgs)
+            .ObserveOn(_mainScheduler)
+            .Subscribe(OnTimeExpired)
+            .DisposeWith(Disposables);
+
+        Observable.Interval(TimeSpan.FromMilliseconds(200), _mainScheduler)
+            .Subscribe(_ => UpdateClockProperties())
             .DisposeWith(Disposables);
 
         SyncBoardFromSession();
@@ -368,6 +399,8 @@ public sealed class GameViewModel : ViewModelBase
             _connectionClosedReason = null;
             ClearSelection();
             MoveHistory.Clear();
+            _resultRecorded = false;
+            UpdateClockProperties();
             SyncBoardFromSession();
             FeedbackMessage = "Новая партия началась. Ход белых.";
         }
@@ -548,6 +581,7 @@ public sealed class GameViewModel : ViewModelBase
         {
             _audioService.PlayGameOver();
             FeedbackMessage = GameResultTitle;
+            TryRecordResult();
         }
         else if (Status == GameStatus.Check)
         {
@@ -568,6 +602,7 @@ public sealed class GameViewModel : ViewModelBase
 
     private void OnConnectionClosed(string reason)
     {
+        if (IsTerminalStatus(Status)) return; // партия уже завершена (мат/пат/время) — обрыв не меняет итог
         _connectionClosedReason = reason;
         IsConnectionLost = true;
         ClearSelection();
@@ -602,7 +637,7 @@ public sealed class GameViewModel : ViewModelBase
     }
 
     private static bool IsTerminalStatus(GameStatus status) =>
-        status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw;
+        status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw or GameStatus.Timeout;
 
     private static string GetPlayerRoleText(PieceColor? localPlayerColor) => localPlayerColor switch
     {
@@ -620,7 +655,7 @@ public sealed class GameViewModel : ViewModelBase
         if (isConnectionLost)
             return "Соединение потеряно";
 
-        if (status == GameStatus.Checkmate)
+        if (status is GameStatus.Checkmate or GameStatus.Timeout)
         {
             PieceColor winner = activeColor.Opponent();
             if (localPlayerColor.HasValue)
@@ -659,6 +694,9 @@ public sealed class GameViewModel : ViewModelBase
                 : "Белые поставили мат чёрному королю.",
             GameStatus.Stalemate => "У активного игрока не осталось допустимых ходов, но король не под шахом.",
             GameStatus.Draw => "Партия завершена вничью (правило 50 ходов или недостаточно фигур для мата).",
+            GameStatus.Timeout => activeColor == PieceColor.White
+                ? "У белых закончилось время. Победа чёрных."
+                : "У чёрных закончилось время. Победа белых.",
             _ => string.Empty
         };
     }
@@ -670,5 +708,52 @@ public sealed class GameViewModel : ViewModelBase
         {
             _session.Dispose();
         }
+    }
+
+    private void UpdateClockProperties()
+    {
+        TimeSpan? white = _session.WhiteRemaining;
+        TimeSpan? black = _session.BlackRemaining;
+        IsClockVisible = white.HasValue && black.HasValue;
+        if (!IsClockVisible) return;
+
+        WhiteTimeText = FormatTime(white!.Value);
+        BlackTimeText = FormatTime(black!.Value);
+        IsWhiteClockActive = !IsGameOver && ActiveColor == PieceColor.White;
+        IsBlackClockActive = !IsGameOver && ActiveColor == PieceColor.Black;
+    }
+
+    private static string FormatTime(TimeSpan t)
+    {
+        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+        return t.TotalHours >= 1 ? t.ToString(@"h\:mm\:ss") : t.ToString(@"mm\:ss");
+    }
+
+    private void OnTimeExpired(PieceColor loser)
+    {
+        ClearSelection();
+        SyncBoardFromSession();
+        UpdateClockProperties();
+        _audioService.PlayGameOver();
+        MoveHistory.Add($"Время вышло: {(loser == PieceColor.White ? "белые" : "чёрные")} проиграли.");
+        FeedbackMessage = BuildResultTitle(Status, ActiveColor, false, _session.LocalPlayerColor);
+        TryRecordResult();
+    }
+
+    private void TryRecordResult()
+    {
+        if (_resultRecorded || _settingsService is null || !IsTerminalStatus(Status)) return;
+        _resultRecorded = true;
+
+        // В локальной игре 1 на 1 нет "моего" цвета — статистика ведётся только для сетевых партий
+        if (_session.LocalPlayerColor is not PieceColor local) return;
+
+        GameOutcome outcome = Status switch
+        {
+            GameStatus.Checkmate or GameStatus.Timeout =>
+                ActiveColor.Opponent() == local ? GameOutcome.Win : GameOutcome.Loss,
+            _ => GameOutcome.Draw
+        };
+        try { _settingsService.RecordGameResult(outcome); } catch { }
     }
 }

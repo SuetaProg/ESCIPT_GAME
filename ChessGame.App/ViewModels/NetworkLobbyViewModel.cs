@@ -7,6 +7,7 @@ using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
 using ChessGame.Core.Services.Network;
 using ReactiveUI;
+using ChessGame.Core.Services.GameModes;
 
 namespace ChessGame.App.ViewModels;
 
@@ -19,6 +20,14 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
     private bool _isHostReady;
     private DateTime _lastSeenUtc;
     private BitmapImage? _avatarImage;
+
+    private TimeControl _selectedTimeControl = TimeControl.None;
+    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
+    public TimeControl SelectedTimeControl
+    {
+        get => _selectedTimeControl;
+        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
+    }
 
     public LobbyPlayerItemViewModel(LobbyPlayerProfile profile)
     {
