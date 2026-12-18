@@ -66,6 +66,10 @@
 	  <Resource Include="Assets\Pieces\w_rook.png" />
 	</ItemGroup>
 
+	<ItemGroup>
+	  <Folder Include="Assets\Audio\" />
+	</ItemGroup>
+
 	
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
