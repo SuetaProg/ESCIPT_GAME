@@ -60,6 +60,19 @@ public sealed class SettingsService
         File.WriteAllText(_settingsFilePath, json);
     }
 
+    public void RecordGameResult(GameOutcome outcome)
+    {
+        UserSettings settings = Load();
+        settings.GamesPlayed++;
+        switch (outcome)
+        {
+            case GameOutcome.Win: settings.Wins++; break;
+            case GameOutcome.Loss: settings.Losses++; break;
+            case GameOutcome.Draw: settings.Draws++; break;
+        }
+        Save(settings);
+    }
+
     private static UserSettings CreateDefaultSettings() => new()
     {
         WindowWidth = DefaultWidth,
