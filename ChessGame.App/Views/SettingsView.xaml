@@ -4,330 +4,440 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              mc:Ignorable="d"
-             d:DesignHeight="650" d:DesignWidth="950">
-	<UserControl.Resources>
-		<LinearGradientBrush x:Key="GoldTextBrush" StartPoint="0,0" EndPoint="0,1">
-			<GradientStop Color="#F3D179" Offset="0.0"/>
-			<GradientStop Color="#D49E43" Offset="0.55"/>
-			<GradientStop Color="#F7DF9C" Offset="1.0"/>
-		</LinearGradientBrush>
+             d:DesignHeight="1080" d:DesignWidth="1920">
+    <UserControl.Resources>
+        <LinearGradientBrush x:Key="GoldTextBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#F3D179" Offset="0.0"/>
+            <GradientStop Color="#D49E43" Offset="0.55"/>
+            <GradientStop Color="#F7DF9C" Offset="1.0"/>
+        </LinearGradientBrush>
 
-		<LinearGradientBrush x:Key="GoldHoverBrush" StartPoint="0,0" EndPoint="0,1">
-			<GradientStop Color="#FFF6D1" Offset="0.0"/>
-			<GradientStop Color="#F2BD57" Offset="0.55"/>
-			<GradientStop Color="#FFF9E0" Offset="1.0"/>
-		</LinearGradientBrush>
+        <LinearGradientBrush x:Key="GoldHoverBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#FFF6D1" Offset="0.0"/>
+            <GradientStop Color="#F2BD57" Offset="0.55"/>
+            <GradientStop Color="#FFF9E0" Offset="1.0"/>
+        </LinearGradientBrush>
 
-		<LinearGradientBrush x:Key="ComboFieldBrush" StartPoint="0,0" EndPoint="0,1">
-			<GradientStop Color="#221A12" Offset="0.0"/>
-			<GradientStop Color="#14100B" Offset="1.0"/>
-		</LinearGradientBrush>
+        <LinearGradientBrush x:Key="ComboFieldBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#221A12" Offset="0.0"/>
+            <GradientStop Color="#14100B" Offset="1.0"/>
+        </LinearGradientBrush>
 
-		<DropShadowEffect x:Key="GoldLabelShadow"
+        <LinearGradientBrush x:Key="CardSurfaceBrush" StartPoint="0,0" EndPoint="0,1">
+            <GradientStop Color="#CC1A1510" Offset="0.0"/>
+            <GradientStop Color="#D9110E0B" Offset="1.0"/>
+        </LinearGradientBrush>
+
+        <DropShadowEffect x:Key="GoldLabelShadow"
                           Color="#000000"
                           BlurRadius="8"
                           ShadowDepth="2"
                           Opacity="0.85"/>
 
-		<Style x:Key="LobbyGoldTextStyle" TargetType="TextBlock">
-			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
-			<Setter Property="FontWeight" Value="SemiBold"/>
-			<Setter Property="Effect" Value="{StaticResource GoldLabelShadow}"/>
-		</Style>
+        <Style x:Key="LobbyGoldTextStyle" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Effect" Value="{StaticResource GoldLabelShadow}"/>
+        </Style>
 
-		<Style x:Key="LobbyTexturedButtonStyle" TargetType="Button">
-			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
-			<Setter Property="FontWeight" Value="SemiBold"/>
-			<Setter Property="FontSize" Value="13"/>
-			<Setter Property="Width" Value="220"/>
-			<Setter Property="Height" Value="36"/>
-			<Setter Property="Cursor" Value="Hand"/>
-			<Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
-			<Setter Property="RenderTransform">
-				<Setter.Value>
-					<ScaleTransform ScaleX="1" ScaleY="1"/>
-				</Setter.Value>
-			</Setter>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="Button">
-						<Grid x:Name="ButtonRoot">
-							<Image x:Name="BtnBgImage"
+        <Style x:Key="SectionCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardSurfaceBrush}"/>
+            <Setter Property="BorderBrush" Value="#D49E43"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="CornerRadius" Value="8"/>
+            <Setter Property="Padding" Value="24"/>
+            <Setter Property="Margin" Value="0,0,0,18"/>
+        </Style>
+
+        <Style x:Key="SettingsInputBoxStyle" TargetType="TextBox">
+            <Setter Property="Background" Value="#CC161B24"/>
+            <Setter Property="Foreground" Value="#F7DF9C"/>
+            <Setter Property="CaretBrush" Value="#F7DF9C"/>
+            <Setter Property="BorderBrush" Value="#D49E43"/>
+            <Setter Property="BorderThickness" Value="1.2"/>
+            <Setter Property="FontSize" Value="16"/>
+            <Setter Property="Padding" Value="12,8"/>
+        </Style>
+
+        <Style x:Key="LobbyTexturedButtonStyle" TargetType="Button">
+            <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="MinWidth" Value="180"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,0.5"/>
+            <Setter Property="RenderTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1" ScaleY="1"/>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Grid x:Name="ButtonRoot">
+                            <Image x:Name="BtnBgImage"
                                    Source="pack://application:,,,/Assets/button-bg.png"
                                    Stretch="Fill"/>
 
-							<Border x:Name="HoverOverlay"
+                            <Border x:Name="HoverOverlay"
                                     Background="#58F5CE6B"
                                     Opacity="0"
                                     IsHitTestVisible="False">
-								<Border.OpacityMask>
-									<ImageBrush ImageSource="pack://application:,,,/Assets/button-bg.png"
+                                <Border.OpacityMask>
+                                    <ImageBrush ImageSource="pack://application:,,,/Assets/button-bg.png"
                                                 Stretch="Fill"/>
-								</Border.OpacityMask>
-							</Border>
+                                </Border.OpacityMask>
+                            </Border>
 
-							<Border x:Name="TextGlowBorder"
+                            <Border x:Name="TextGlowBorder"
                                     Background="Transparent"
                                     Opacity="0"
                                     IsHitTestVisible="False">
-								<Border.Effect>
-									<DropShadowEffect Color="#FFD875"
+                                <Border.Effect>
+                                    <DropShadowEffect Color="#FFD875"
                                                       BlurRadius="12"
                                                       ShadowDepth="0"
                                                       Opacity="0.9"/>
-								</Border.Effect>
-							</Border>
+                                </Border.Effect>
+                            </Border>
 
-							<ContentPresenter x:Name="BtnContent"
+                            <ContentPresenter x:Name="BtnContent"
                                               HorizontalAlignment="Center"
                                               VerticalAlignment="Center"
-                                              Margin="14,4,14,4"/>
-						</Grid>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsMouseOver" Value="True">
-								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
-								<Setter TargetName="TextGlowBorder" Property="Opacity" Value="1"/>
-								<Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
-								<Setter Property="RenderTransform">
-									<Setter.Value>
-										<ScaleTransform ScaleX="1.03" ScaleY="1.03"/>
-									</Setter.Value>
-								</Setter>
-							</Trigger>
-							<Trigger Property="IsPressed" Value="True">
-								<Setter TargetName="HoverOverlay" Property="Background" Value="#82FFE082"/>
-								<Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
-								<Setter TargetName="BtnBgImage" Property="Opacity" Value="0.92"/>
-								<Setter TargetName="BtnContent" Property="RenderTransform">
-									<Setter.Value>
-										<TranslateTransform Y="1"/>
-									</Setter.Value>
-								</Setter>
-							</Trigger>
-							<Trigger Property="IsEnabled" Value="False">
-								<Setter Property="Opacity" Value="0.5"/>
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
-		</Style>
+                                              Margin="16,6,16,6"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+                                <Setter TargetName="TextGlowBorder" Property="Opacity" Value="1"/>
+                                <Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
+                                <Setter Property="RenderTransform">
+                                    <Setter.Value>
+                                        <ScaleTransform ScaleX="1.03" ScaleY="1.03"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="HoverOverlay" Property="Background" Value="#82FFE082"/>
+                                <Setter TargetName="HoverOverlay" Property="Opacity" Value="1"/>
+                                <Setter TargetName="BtnBgImage" Property="Opacity" Value="0.92"/>
+                                <Setter TargetName="BtnContent" Property="RenderTransform">
+                                    <Setter.Value>
+                                        <TranslateTransform Y="1"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-		<Style x:Key="TexturedComboBoxStyle" TargetType="ComboBox">
-			<Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
-			<Setter Property="FontWeight" Value="SemiBold"/>
-			<Setter Property="BorderBrush" Value="#D49E43"/>
-			<Setter Property="BorderThickness" Value="1.5"/>
-			<Setter Property="Height" Value="36"/>
-			<Setter Property="Padding" Value="12,0,32,0"/>
-			<Setter Property="Template">
-				<Setter.Value>
-					<ControlTemplate TargetType="ComboBox">
-						<Grid>
-							<Border x:Name="MainBorder"
+        <Style x:Key="TexturedComboBoxStyle" TargetType="ComboBox">
+            <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="BorderBrush" Value="#D49E43"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="Height" Value="44"/>
+            <Setter Property="Padding" Value="14,0,36,0"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ComboBox">
+                        <Grid>
+                            <Border x:Name="MainBorder"
                                     Background="{StaticResource ComboFieldBrush}"
                                     BorderBrush="{TemplateBinding BorderBrush}"
                                     BorderThickness="{TemplateBinding BorderThickness}"
-                                    CornerRadius="2"/>
+                                    CornerRadius="4"/>
 
-							<ContentPresenter Margin="{TemplateBinding Padding}"
+                            <ContentPresenter Margin="{TemplateBinding Padding}"
                                               VerticalAlignment="Center"
                                               HorizontalAlignment="Left"
                                               Content="{TemplateBinding SelectedItem}"
                                               IsHitTestVisible="False">
-								<ContentPresenter.ContentTemplate>
-									<DataTemplate>
-										<TextBlock Text="{Binding Label}"/>
-									</DataTemplate>
-								</ContentPresenter.ContentTemplate>
-							</ContentPresenter>
+                                <ContentPresenter.ContentTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Label}" FontSize="15"/>
+                                    </DataTemplate>
+                                </ContentPresenter.ContentTemplate>
+                            </ContentPresenter>
 
-							<ToggleButton Background="Transparent"
+                            <ToggleButton Background="Transparent"
                                           BorderThickness="0"
                                           Focusable="False"
                                           IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
-								<ToggleButton.Template>
-									<ControlTemplate TargetType="ToggleButton">
-										<Grid Background="Transparent">
-											<Path Data="M 0 0 L 5 5 L 10 0 Z"
+                                <ToggleButton.Template>
+                                    <ControlTemplate TargetType="ToggleButton">
+                                        <Grid Background="Transparent">
+                                            <Path Data="M 0 0 L 6 6 L 12 0 Z"
                                                   Fill="#F3D179"
                                                   HorizontalAlignment="Right"
                                                   VerticalAlignment="Center"
-                                                  Margin="0,0,12,0"/>
-										</Grid>
-									</ControlTemplate>
-								</ToggleButton.Template>
-							</ToggleButton>
+                                                  Margin="0,0,14,0"/>
+                                        </Grid>
+                                    </ControlTemplate>
+                                </ToggleButton.Template>
+                            </ToggleButton>
 
-							<Popup x:Name="PART_Popup"
+                            <Popup x:Name="PART_Popup"
                                    Placement="Bottom"
                                    IsOpen="{TemplateBinding IsDropDownOpen}"
                                    AllowsTransparency="True"
                                    Focusable="False"
                                    PopupAnimation="Slide">
-								<Border MinWidth="{TemplateBinding ActualWidth}"
-                                        MaxHeight="220"
+                                <Border MinWidth="{TemplateBinding ActualWidth}"
+                                        MaxHeight="240"
                                         Background="#18130E"
                                         BorderBrush="#D49E43"
                                         BorderThickness="1.5"
-                                        Margin="0,2,0,0">
-									<ScrollViewer VerticalScrollBarVisibility="Auto">
-										<ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
-									</ScrollViewer>
-								</Border>
-							</Popup>
-						</Grid>
-						<ControlTemplate.Triggers>
-							<Trigger Property="IsMouseOver" Value="True">
-								<Setter TargetName="MainBorder" Property="BorderBrush" Value="#FFE082"/>
-								<Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
-							</Trigger>
-							<Trigger Property="IsEnabled" Value="False">
-								<Setter Property="Opacity" Value="0.5"/>
-							</Trigger>
-						</ControlTemplate.Triggers>
-					</ControlTemplate>
-				</Setter.Value>
-			</Setter>
-		</Style>
-	</UserControl.Resources>
+                                        CornerRadius="4"
+                                        Margin="0,3,0,0">
+                                    <ScrollViewer VerticalScrollBarVisibility="Auto">
+                                        <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                                    </ScrollViewer>
+                                </Border>
+                            </Popup>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="MainBorder" Property="BorderBrush" Value="#FFE082"/>
+                                <Setter Property="Foreground" Value="{StaticResource GoldHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter Property="Opacity" Value="0.5"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
 
-	<Grid ClipToBounds="True">
-		<!-- Фоновая картинка меню настроек -->
-		<Image Source="pack://application:,,,/Assets/bg.png"
+        <Style x:Key="SettingsCheckBoxStyle" TargetType="CheckBox">
+            <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="Margin" Value="0,0,0,12"/>
+            <Setter Property="LayoutTransform">
+                <Setter.Value>
+                    <ScaleTransform ScaleX="1.15" ScaleY="1.15"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid ClipToBounds="True">
+        <!-- Фоновая картинка меню настроек -->
+        <Image Source="pack://application:,,,/Assets/bg.png"
                Stretch="UniformToFill"
                HorizontalAlignment="Center"
                VerticalAlignment="Center"
                IsHitTestVisible="False"/>
 
-		<!-- Тёмная подложка для читаемости текста и элементов управления -->
-		<Border Background="#7A0D1017"
+        <!-- Тёмная подложка для читаемости текста и элементов управления -->
+        <Border Background="#820D1017"
                 IsHitTestVisible="False"/>
 
-		<ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
-			<Viewbox Stretch="Uniform"
-                     StretchDirection="Both"
-                     MaxWidth="780"
-                     MaxHeight="760"
-                     Margin="24"
-                     HorizontalAlignment="Center"
-                     VerticalAlignment="Center">
-				<StackPanel Width="520">
-					<TextBlock Text="Настройки"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               FontSize="28"
-                               FontWeight="Bold"
-                               Margin="0,0,0,24"/>
+        <ScrollViewer VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      PanningMode="VerticalOnly"
+                      Padding="48,32,48,48">
+            <StackPanel MaxWidth="1180" HorizontalAlignment="Stretch">
+                <TextBlock Text="Настройки"
+                           Style="{StaticResource LobbyGoldTextStyle}"
+                           FontSize="36"
+                           FontWeight="Bold"
+                           Margin="0,0,0,24"/>
 
-					<!-- Личная информация -->
-					<TextBlock Text="Личная информация"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               FontSize="18"
-                               Margin="0,0,0,12"/>
+                <!-- Личная информация -->
+                <Border Style="{StaticResource SectionCardStyle}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="240"/>
+                            <ColumnDefinition Width="28"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
 
-					<StackPanel Orientation="Horizontal" Margin="0,0,0,16">
-						<Border Width="96" Height="96"
-                                BorderBrush="#D49E43" BorderThickness="1.5"
-                                Margin="0,0,16,0" VerticalAlignment="Center">
-							<Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
-						</Border>
-						<Button Content="Загрузить фото"
-                                Command="{Binding ChooseAvatarCommand}"
-                                Style="{StaticResource LobbyTexturedButtonStyle}"
-                                Width="160"
-                                VerticalAlignment="Center"/>
-					</StackPanel>
+                        <StackPanel Grid.Column="0" HorizontalAlignment="Center" VerticalAlignment="Top">
+                            <TextBlock Text="Личная информация"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="21"
+                                       FontWeight="Bold"
+                                       Margin="0,0,0,16"/>
 
-					<TextBlock Text="Имя аккаунта"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               Margin="0,0,0,4"/>
-					<TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
-                             Background="#CC161B24"
-                             Foreground="#F7DF9C"
-                             CaretBrush="#F7DF9C"
-                             BorderBrush="#D49E43"
-                             BorderThickness="1"
-                             Height="28" Margin="0,0,0,12" VerticalContentAlignment="Center"/>
+                            <Border Width="156" Height="156"
+                                    BorderBrush="#D49E43" BorderThickness="2"
+                                    CornerRadius="6"
+                                    ClipToBounds="True"
+                                    Margin="0,0,0,16">
+                                <Image Source="{Binding AvatarPreview}" Stretch="UniformToFill"/>
+                            </Border>
+                            <Button Content="Загрузить фото"
+                                    Command="{Binding ChooseAvatarCommand}"
+                                    Style="{StaticResource LobbyTexturedButtonStyle}"
+                                    Width="200"/>
+                        </StackPanel>
 
-					<TextBlock Text="О себе"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               Margin="0,0,0,4"/>
-					<TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
-                             Background="#CC161B24"
-                             Foreground="#F7DF9C"
-                             CaretBrush="#F7DF9C"
-                             BorderBrush="#D49E43"
-                             BorderThickness="1"
-                             Height="80" Margin="0,0,0,24" TextWrapping="Wrap" AcceptsReturn="True"
-                             VerticalScrollBarVisibility="Auto"/>
+                        <StackPanel Grid.Column="2">
+                            <TextBlock Text="Имя аккаунта"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       Margin="0,0,0,6"/>
+                            <TextBox Text="{Binding AccountName, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource SettingsInputBoxStyle}"
+                                     Margin="0,0,0,16"/>
 
-					<!-- Настройки окна -->
-					<TextBlock Text="Настройки окна"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               FontSize="18"
-                               Margin="0,0,0,12"/>
+                            <TextBlock Text="О себе"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       Margin="0,0,0,6"/>
+                            <TextBox Text="{Binding Bio, UpdateSourceTrigger=PropertyChanged}"
+                                     Style="{StaticResource SettingsInputBoxStyle}"
+                                     Height="128"
+                                     TextWrapping="Wrap"
+                                     AcceptsReturn="True"
+                                     VerticalScrollBarVisibility="Auto"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
 
-					<TextBlock Text="Разрешение окна"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               Margin="0,0,0,4"/>
-					<ComboBox ItemsSource="{Binding Resolutions}"
-                              SelectedItem="{Binding SelectedResolution}"
-                              DisplayMemberPath="Label"
-                              Style="{StaticResource TexturedComboBoxStyle}"
-                              Margin="0,0,0,24"/>
-					<!-- Партия -->
-					<TextBlock Text="Партия" Style="{StaticResource LobbyGoldTextStyle}"
-					           FontSize="18" Margin="0,0,0,12"/>
-					<TextBlock Text="Контроль времени" Style="{StaticResource LobbyGoldTextStyle}"
-					           Margin="0,0,0,4"/>
-					<ComboBox ItemsSource="{Binding TimeControls}"
-					          SelectedItem="{Binding SelectedTimeControl}"
-					          Style="{StaticResource TexturedComboBoxStyle}"
-					          Margin="0,0,0,24"/>
-					
-					<!-- Звук -->
-					<TextBlock Text="Звук" Style="{StaticResource LobbyGoldTextStyle}"
-					           FontSize="18" Margin="0,0,0,12"/>
-					<CheckBox Content="Фоновая музыка" IsChecked="{Binding MusicEnabled}"
-					          Foreground="{StaticResource GoldTextBrush}" FontWeight="SemiBold" Margin="0,0,0,8"/>
-					<CheckBox Content="Звуки событий" IsChecked="{Binding EffectsEnabled}"
-					          Foreground="{StaticResource GoldTextBrush}" FontWeight="SemiBold" Margin="0,0,0,12"/>
-					<TextBlock Text="Громкость музыки" Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
-					<Slider Minimum="0" Maximum="1" Value="{Binding MusicVolume}" Margin="0,0,0,12"/>
-					<TextBlock Text="Громкость звуков" Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
-					<Slider Minimum="0" Maximum="1" Value="{Binding EffectsVolume}" Margin="0,0,0,24"/>
-					
-					<!-- Статистика -->
-					<TextBlock Text="Статистика" Style="{StaticResource LobbyGoldTextStyle}"
-					           FontSize="18" Margin="0,0,0,12"/>
-					<StackPanel Margin="0,0,0,24">
-					    <TextBlock Text="{Binding GamesPlayed, StringFormat=Сыграно партий: {0}}"
-					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
-					    <TextBlock Text="{Binding Wins, StringFormat=Побед: {0}}"
-					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
-					    <TextBlock Text="{Binding Losses, StringFormat=Поражений: {0}}"
-					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
-					    <TextBlock Text="{Binding Draws, StringFormat=Ничьих: {0}}"
-					               Style="{StaticResource LobbyGoldTextStyle}"/>
-					</StackPanel>
-					<!-- Кнопки -->
-					<StackPanel Orientation="Horizontal" Margin="0,0,0,12">
-						<Button Content="Сохранить"
-                                Command="{Binding SaveCommand}"
-                                Style="{StaticResource LobbyTexturedButtonStyle}"
-                                Width="150"
-                                Margin="0,0,14,0"/>
-						<Button Content="Назад"
-                                Command="{Binding BackCommand}"
-                                Style="{StaticResource LobbyTexturedButtonStyle}"
-                                Width="150"/>
-					</StackPanel>
+                <!-- Окно и партия -->
+                <Border Style="{StaticResource SectionCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Окно и партия"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,16"/>
 
-					<TextBlock Text="{Binding StatusMessage}"
-                               Style="{StaticResource LobbyGoldTextStyle}"
-                               TextWrapping="Wrap"/>
-				</StackPanel>
-			</Viewbox>
-		</ScrollViewer>
-	</Grid>
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="24"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0">
+                                <TextBlock Text="Разрешение окна"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           Margin="0,0,0,6"/>
+                                <ComboBox ItemsSource="{Binding Resolutions}"
+                                          SelectedItem="{Binding SelectedResolution}"
+                                          DisplayMemberPath="Label"
+                                          Style="{StaticResource TexturedComboBoxStyle}"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Контроль времени"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           Margin="0,0,0,6"/>
+                                <ComboBox ItemsSource="{Binding TimeControls}"
+                                          SelectedItem="{Binding SelectedTimeControl}"
+                                          DisplayMemberPath="Label"
+                                          Style="{StaticResource TexturedComboBoxStyle}"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Звук -->
+                <Border Style="{StaticResource SectionCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Звук"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,16"/>
+
+                        <Grid>
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="28"/>
+                                <ColumnDefinition Width="*"/>
+                            </Grid.ColumnDefinitions>
+
+                            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                                <CheckBox Content="Фоновая музыка"
+                                          IsChecked="{Binding MusicEnabled}"
+                                          Style="{StaticResource SettingsCheckBoxStyle}"/>
+                                <CheckBox Content="Звуки событий"
+                                          IsChecked="{Binding EffectsEnabled}"
+                                          Style="{StaticResource SettingsCheckBoxStyle}"
+                                          Margin="0"/>
+                            </StackPanel>
+
+                            <StackPanel Grid.Column="2">
+                                <TextBlock Text="Громкость музыки"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           Margin="0,0,0,6"/>
+                                <Slider Minimum="0" Maximum="1"
+                                        Value="{Binding MusicVolume}"
+                                        Height="28"
+                                        Margin="0,0,0,14"/>
+
+                                <TextBlock Text="Громкость звуков"
+                                           Style="{StaticResource LobbyGoldTextStyle}"
+                                           Margin="0,0,0,6"/>
+                                <Slider Minimum="0" Maximum="1"
+                                        Value="{Binding EffectsVolume}"
+                                        Height="28"/>
+                            </StackPanel>
+                        </Grid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Статистика -->
+                <Border Style="{StaticResource SectionCardStyle}">
+                    <StackPanel>
+                        <TextBlock Text="Статистика"
+                                   Style="{StaticResource LobbyGoldTextStyle}"
+                                   FontSize="21"
+                                   FontWeight="Bold"
+                                   Margin="0,0,0,14"/>
+
+                        <UniformGrid Columns="4" Rows="1">
+                            <TextBlock Text="{Binding GamesPlayed, StringFormat=Сыграно партий: {0}}"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="17"
+                                       Margin="0,0,16,0"/>
+                            <TextBlock Text="{Binding Wins, StringFormat=Побед: {0}}"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="17"
+                                       Margin="0,0,16,0"/>
+                            <TextBlock Text="{Binding Losses, StringFormat=Поражений: {0}}"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="17"
+                                       Margin="0,0,16,0"/>
+                            <TextBlock Text="{Binding Draws, StringFormat=Ничьих: {0}}"
+                                       Style="{StaticResource LobbyGoldTextStyle}"
+                                       FontSize="17"/>
+                        </UniformGrid>
+                    </StackPanel>
+                </Border>
+
+                <!-- Кнопки -->
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,12">
+                    <Button Content="Сохранить"
+                            Command="{Binding SaveCommand}"
+                            Style="{StaticResource LobbyTexturedButtonStyle}"
+                            Width="220"
+                            Height="48"
+                            Margin="0,0,16,0"/>
+                    <Button Content="Назад"
+                            Command="{Binding BackCommand}"
+                            Style="{StaticResource LobbyTexturedButtonStyle}"
+                            Width="220"
+                            Height="48"/>
+                </StackPanel>
+
+                <TextBlock Text="{Binding StatusMessage}"
+                           Style="{StaticResource LobbyGoldTextStyle}"
+                           FontSize="16"
+                           TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+    </Grid>
 </UserControl>

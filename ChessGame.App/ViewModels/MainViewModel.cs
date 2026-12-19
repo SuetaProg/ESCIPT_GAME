@@ -33,6 +33,10 @@ public sealed class MainViewModel : ViewModelBase
     private string? _pendingOpponentNickname;
     private string? _pendingOpponentBio;
     private string? _pendingOpponentAvatarBase64;
+    private int _pendingOpponentGamesPlayed;
+    private int _pendingOpponentWins;
+    private int _pendingOpponentLosses;
+    private int _pendingOpponentDraws;
 
     private readonly ObservableAsPropertyHelper<string> _windowTitle;
 
@@ -53,7 +57,7 @@ public sealed class MainViewModel : ViewModelBase
 
         Lobby = new LobbyViewModel(StartLocalGameAsync, OpenNetworkLobby, OpenSettings, _mainScheduler,
             exitGame: () => System.Windows.Application.Current?.Shutdown(),
-            audioService: _audioService).DisposeWith(Disposables); ;
+            audioService: _audioService).DisposeWith(Disposables);
 
         _currentViewModel = Lobby;
 
@@ -83,6 +87,15 @@ public sealed class MainViewModel : ViewModelBase
     {
         ClearPendingOpponent();
         var session = new LocalGameSession();
+        try
+        {
+            var settings = _settingsService.Load();
+            session.SetTimeControl(new TimeControl(settings.TimeControlMinutes));
+        }
+        catch
+        {
+            session.SetTimeControl(TimeControl.None);
+        }
         return StartGameSessionAsync(session);
     }
 
@@ -94,6 +107,10 @@ public sealed class MainViewModel : ViewModelBase
         string? nickname = _pendingOpponentNickname;
         string? bio = _pendingOpponentBio;
         string? avatarBase64 = _pendingOpponentAvatarBase64;
+        int gamesPlayed = _pendingOpponentGamesPlayed;
+        int wins = _pendingOpponentWins;
+        int losses = _pendingOpponentLosses;
+        int draws = _pendingOpponentDraws;
         ClearPendingOpponent();
 
         var gameVm = new GameViewModel(
@@ -104,7 +121,11 @@ public sealed class MainViewModel : ViewModelBase
             nickname,
             bio,
             avatarBase64,
-            settingsService: _settingsService);
+            settingsService: _settingsService,
+            opponentGamesPlayed: gamesPlayed,
+            opponentWins: wins,
+            opponentLosses: losses,
+            opponentDraws: draws);
         SwitchTo(gameVm);
     }
 
@@ -147,6 +168,10 @@ public sealed class MainViewModel : ViewModelBase
                     _pendingOpponentNickname = player.Nickname;
                     _pendingOpponentBio = player.Bio;
                     _pendingOpponentAvatarBase64 = player.Profile.AvatarBase64;
+                    _pendingOpponentGamesPlayed = player.GamesPlayed;
+                    _pendingOpponentWins = player.Wins;
+                    _pendingOpponentLosses = player.Losses;
+                    _pendingOpponentDraws = player.Draws;
                 }
             })
             .DisposeWith(lobbySubs);
@@ -159,6 +184,10 @@ public sealed class MainViewModel : ViewModelBase
                     _pendingOpponentNickname = invite.FromNickname;
                     _pendingOpponentBio = invite.FromBio;
                     _pendingOpponentAvatarBase64 = invite.Invite.FromAvatarBase64;
+                    _pendingOpponentGamesPlayed = invite.FromGamesPlayed;
+                    _pendingOpponentWins = invite.FromWins;
+                    _pendingOpponentLosses = invite.FromLosses;
+                    _pendingOpponentDraws = invite.FromDraws;
                 }
             })
             .DisposeWith(lobbySubs);
@@ -179,6 +208,10 @@ public sealed class MainViewModel : ViewModelBase
         _pendingOpponentNickname = null;
         _pendingOpponentBio = null;
         _pendingOpponentAvatarBase64 = null;
+        _pendingOpponentGamesPlayed = 0;
+        _pendingOpponentWins = 0;
+        _pendingOpponentLosses = 0;
+        _pendingOpponentDraws = 0;
     }
 
     private LobbyPlayerProfile BuildLocalLobbyProfile()
@@ -186,6 +219,10 @@ public sealed class MainViewModel : ViewModelBase
         string nickname = "Игрок";
         string bio = string.Empty;
         string? avatarBase64 = null;
+        int gamesPlayed = 0;
+        int wins = 0;
+        int losses = 0;
+        int draws = 0;
 
         try
         {
@@ -194,6 +231,10 @@ public sealed class MainViewModel : ViewModelBase
                 nickname = settings.AccountName.Trim();
 
             bio = settings.Bio ?? string.Empty;
+            gamesPlayed = settings.GamesPlayed;
+            wins = settings.Wins;
+            losses = settings.Losses;
+            draws = settings.Draws;
 
             string? avatarPath = !string.IsNullOrWhiteSpace(settings.AvatarImagePath) && File.Exists(settings.AvatarImagePath)
                 ? settings.AvatarImagePath
@@ -217,7 +258,11 @@ public sealed class MainViewModel : ViewModelBase
             Ip: GetLocalIPv4(),
             GamePort: 5055,
             IsHostReady: true,
-            LastSeenUtc: DateTime.UtcNow);
+            LastSeenUtc: DateTime.UtcNow,
+            GamesPlayed: gamesPlayed,
+            Wins: wins,
+            Losses: losses,
+            Draws: draws);
     }
 
     private static string? EncodeAvatarForNetwork(string? avatarPath)
@@ -290,7 +335,7 @@ public sealed class MainViewModel : ViewModelBase
             _settingsService,
             _applyWindowSize,
             NavigateToLobby,
-            _mainScheduler, 
+            _mainScheduler,
             _audioService);
         SwitchTo(settingsVm);
     }

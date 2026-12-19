@@ -14,7 +14,11 @@ public sealed record LobbyPlayerProfile(
     string Ip,
     int GamePort,
     bool IsHostReady,
-    DateTime LastSeenUtc);
+    DateTime LastSeenUtc,
+    int GamesPlayed = 0,
+    int Wins = 0,
+    int Losses = 0,
+    int Draws = 0);
 
 public sealed record GameInviteMessage(
     string InviteId,
@@ -24,7 +28,11 @@ public sealed record GameInviteMessage(
     string? FromAvatarBase64,
     string FromIp,
     int GamePort,
-    int ReplyPort = 0);
+    int ReplyPort = 0,
+    int FromGamesPlayed = 0,
+    int FromWins = 0,
+    int FromLosses = 0,
+    int FromDraws = 0);
 
 public sealed record GameInviteResponse(
     string InviteId,

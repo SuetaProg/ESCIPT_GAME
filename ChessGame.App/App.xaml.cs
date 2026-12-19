@@ -48,10 +48,22 @@ public partial class App : Application
         };
 
         Func<int, CancellationToken, Task<IGameSession>>? hostSessionFactory =
-            (port, ct) => Task.FromResult<IGameSession>(new NetworkSession(isHost: true, port: port));
+            (port, ct) =>
+            {
+                var session = new NetworkSession(isHost: true, port: port);
+                var tc = new TimeControl(settingsService.Load().TimeControlMinutes);
+                session.SetTimeControl(tc);
+                return Task.FromResult<IGameSession>(session);
+            };
 
         Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory =
-            (ip, port, ct) => Task.FromResult<IGameSession>(new NetworkSession(isHost: false, hostIp: ip, port: port));
+            (ip, port, ct) =>
+            {
+                var session = new NetworkSession(isHost: false, hostIp: ip, port: port);
+                var tc = new TimeControl(settingsService.Load().TimeControlMinutes);
+                session.SetTimeControl(tc);
+                return Task.FromResult<IGameSession>(session);
+            };
 
         _audioService = new NAudioService();
         _audioService.SetEffectsVolume(initialSettings.EffectsVolume);

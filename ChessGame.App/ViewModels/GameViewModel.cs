@@ -40,7 +40,7 @@ public sealed class GameViewModel : ViewModelBase
     private bool _isFlipped;
     private string _feedbackMessage = string.Empty;
     private PieceType _selectedPromotionPiece = PieceType.Queen;
-    
+
     // Время и статистика
     private readonly SettingsService? _settingsService;
     private bool _resultRecorded;
@@ -77,7 +77,11 @@ public sealed class GameViewModel : ViewModelBase
         string? opponentNickname = null,
         string? opponentBio = null,
         string? opponentAvatarBase64 = null,
-        SettingsService? settingsService = null)
+        SettingsService? settingsService = null,
+        int opponentGamesPlayed = 0,
+        int opponentWins = 0,
+        int opponentLosses = 0,
+        int opponentDraws = 0)
     {
         _settingsService = settingsService;
         _session = session ?? throw new ArgumentNullException(nameof(session));
@@ -91,6 +95,10 @@ public sealed class GameViewModel : ViewModelBase
             : string.Empty;
         OpponentBio = IsNetworkGame ? (opponentBio ?? string.Empty).Trim() : string.Empty;
         OpponentAvatar = IsNetworkGame ? ResolveOpponentAvatar(opponentAvatarBase64) : null;
+        OpponentGamesPlayed = IsNetworkGame ? opponentGamesPlayed : 0;
+        OpponentWins = IsNetworkGame ? opponentWins : 0;
+        OpponentLosses = IsNetworkGame ? opponentLosses : 0;
+        OpponentDraws = IsNetworkGame ? opponentDraws : 0;
 
         _isFlipped = _session.LocalPlayerColor == PieceColor.Black;
 
@@ -217,6 +225,7 @@ public sealed class GameViewModel : ViewModelBase
             .DisposeWith(Disposables);
 
         SyncBoardFromSession();
+        UpdateClockProperties();
         FeedbackMessage = ActiveColorText;
         _lastActionUtc = DateTime.UtcNow;
         if (IsNetworkGame) _audioService.PlayRoleReveal(); else _audioService.PlayGameStart();
@@ -226,6 +235,10 @@ public sealed class GameViewModel : ViewModelBase
     public string OpponentNickname { get; }
     public string OpponentBio { get; }
     public BitmapImage? OpponentAvatar { get; }
+    public int OpponentGamesPlayed { get; }
+    public int OpponentWins { get; }
+    public int OpponentLosses { get; }
+    public int OpponentDraws { get; }
 
     public ObservableCollection<CellViewModel> Cells { get; } = new();
     public ObservableCollection<string> MoveHistory { get; } = new();

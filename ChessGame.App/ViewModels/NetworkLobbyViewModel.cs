@@ -20,6 +20,10 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
     private int _gamePort;
     private bool _isHostReady;
     private DateTime _lastSeenUtc;
+    private int _gamesPlayed;
+    private int _wins;
+    private int _losses;
+    private int _draws;
     private BitmapImage? _avatarImage;
 
     public LobbyPlayerItemViewModel(LobbyPlayerProfile profile)
@@ -31,6 +35,10 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
         _gamePort = profile.GamePort;
         _isHostReady = profile.IsHostReady;
         _lastSeenUtc = profile.LastSeenUtc;
+        _gamesPlayed = profile.GamesPlayed;
+        _wins = profile.Wins;
+        _losses = profile.Losses;
+        _draws = profile.Draws;
         _avatarImage = AvatarService.FromBase64OrDefault(profile.AvatarBase64);
     }
 
@@ -73,6 +81,30 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
         private set => this.RaiseAndSetIfChanged(ref _lastSeenUtc, value);
     }
 
+    public int GamesPlayed
+    {
+        get => _gamesPlayed;
+        private set => this.RaiseAndSetIfChanged(ref _gamesPlayed, value);
+    }
+
+    public int Wins
+    {
+        get => _wins;
+        private set => this.RaiseAndSetIfChanged(ref _wins, value);
+    }
+
+    public int Losses
+    {
+        get => _losses;
+        private set => this.RaiseAndSetIfChanged(ref _losses, value);
+    }
+
+    public int Draws
+    {
+        get => _draws;
+        private set => this.RaiseAndSetIfChanged(ref _draws, value);
+    }
+
     public BitmapImage? AvatarImage
     {
         get => _avatarImage;
@@ -89,6 +121,10 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
         GamePort = profile.GamePort;
         IsHostReady = profile.IsHostReady;
         LastSeenUtc = profile.LastSeenUtc;
+        GamesPlayed = profile.GamesPlayed;
+        Wins = profile.Wins;
+        Losses = profile.Losses;
+        Draws = profile.Draws;
 
         string? nextBase64 = profile.AvatarBase64;
         if (!string.Equals(nextBase64, prevBase64, StringComparison.Ordinal))
@@ -113,6 +149,10 @@ public sealed class IncomingInviteViewModel : ViewModelBase
         FromBio = invite.FromBio;
         FromIp = invite.FromIp;
         GamePort = invite.GamePort;
+        FromGamesPlayed = invite.FromGamesPlayed;
+        FromWins = invite.FromWins;
+        FromLosses = invite.FromLosses;
+        FromDraws = invite.FromDraws;
         FromAvatarImage = AvatarService.FromBase64OrDefault(invite.FromAvatarBase64);
 
         AcceptCommand = ReactiveCommand.Create(() => { _decisionTcs.TrySetResult(true); });
@@ -124,6 +164,10 @@ public sealed class IncomingInviteViewModel : ViewModelBase
     public string FromBio { get; }
     public string FromIp { get; }
     public int GamePort { get; }
+    public int FromGamesPlayed { get; }
+    public int FromWins { get; }
+    public int FromLosses { get; }
+    public int FromDraws { get; }
     public BitmapImage? FromAvatarImage { get; }
 
     public ReactiveCommand<Unit, Unit> AcceptCommand { get; }
@@ -496,7 +540,11 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
                 FromBio: local.Bio,
                 FromAvatarBase64: local.AvatarBase64,
                 FromIp: local.Ip,
-                GamePort: Port);
+                GamePort: Port,
+                FromGamesPlayed: local.GamesPlayed,
+                FromWins: local.Wins,
+                FromLosses: local.Losses,
+                FromDraws: local.Draws);
 
             StatusMessage = $"Приглашение отправлено {target.Nickname}. Ожидание ответа...";
 
@@ -556,7 +604,11 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
             Ip: string.IsNullOrWhiteSpace(provided?.Ip) ? "127.0.0.1" : provided.Ip,
             GamePort: provided?.GamePort is > 0 and <= 65535 ? provided.GamePort : Port,
             IsHostReady: !IsConnecting,
-            LastSeenUtc: DateTime.UtcNow);
+            LastSeenUtc: DateTime.UtcNow,
+            GamesPlayed: provided?.GamesPlayed ?? 0,
+            Wins: provided?.Wins ?? 0,
+            Losses: provided?.Losses ?? 0,
+            Draws: provided?.Draws ?? 0);
     }
 
     private async Task HostNetworkGameAsync()
