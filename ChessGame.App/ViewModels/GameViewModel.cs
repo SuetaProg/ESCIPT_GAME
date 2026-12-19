@@ -49,6 +49,8 @@ public sealed class GameViewModel : ViewModelBase
     private bool _isClockVisible;
     private bool _isWhiteClockActive;
     private bool _isBlackClockActive;
+    private DateTime _lastActionUtc = DateTime.UtcNow;
+    private bool _thinkingPlayed;
 
     public string WhiteTimeText { get => _whiteTimeText; private set => this.RaiseAndSetIfChanged(ref _whiteTimeText, value); }
     public string BlackTimeText { get => _blackTimeText; private set => this.RaiseAndSetIfChanged(ref _blackTimeText, value); }
@@ -216,7 +218,8 @@ public sealed class GameViewModel : ViewModelBase
 
         SyncBoardFromSession();
         FeedbackMessage = ActiveColorText;
-        _audioService.PlayGameStart();
+        _lastActionUtc = DateTime.UtcNow;
+        if (IsNetworkGame) _audioService.PlayRoleReveal(); else _audioService.PlayGameStart();
     }
 
     public bool IsNetworkGame { get; }
@@ -405,6 +408,8 @@ public sealed class GameViewModel : ViewModelBase
             SyncBoardFromSession();
             FeedbackMessage = "Новая партия началась. Ход белых.";
             _audioService.PlayGameStart();
+            _lastActionUtc = DateTime.UtcNow;
+            _thinkingPlayed = false;
         }
         finally
         {
@@ -556,6 +561,12 @@ public sealed class GameViewModel : ViewModelBase
             ? fromCell.PieceImage
             : null;
         bool wasCapture = _session.LastMoveWasCapture;
+        PieceType? capturedType = _cellMap.TryGetValue(move.To, out CellViewModel? beforeCell)
+            ? beforeCell.PieceType
+            : null;
+        _lastActionUtc = DateTime.UtcNow;
+        _thinkingPlayed = false;
+        bool isCastling = _session.Board[move.To] is King && Math.Abs(move.To.Col - move.From.Col) == 2;
 
         ClearSelection();
         SyncBoardFromSession();
@@ -592,7 +603,23 @@ public sealed class GameViewModel : ViewModelBase
         }
         else if (move.PromotionPiece is not null)
         {
-            _audioService.PlayPromotion();
+            if (move.PromotionPiece == PieceType.Queen) _audioService.PlayWow();
+            else _audioService.PlayPromotion();
+            FeedbackMessage = ActiveColorText;
+        }
+        else if (isCastling)
+        {
+            _audioService.PlayCastling();
+            FeedbackMessage = ActiveColorText;
+        }
+        else if (capturedType == PieceType.Queen)
+        {
+            _audioService.PlayQueenLost();
+            FeedbackMessage = ActiveColorText;
+        }
+        else if (capturedType == PieceType.Rook)
+        {
+            _audioService.PlayRookLost();
             FeedbackMessage = ActiveColorText;
         }
         else if (wasCapture)
@@ -719,6 +746,7 @@ public sealed class GameViewModel : ViewModelBase
 
     private void UpdateClockProperties()
     {
+        UpdateThinkingSound();
         TimeSpan? white = _session.WhiteRemaining;
         TimeSpan? black = _session.BlackRemaining;
         IsClockVisible = white.HasValue && black.HasValue;
@@ -728,6 +756,15 @@ public sealed class GameViewModel : ViewModelBase
         BlackTimeText = FormatTime(black!.Value);
         IsWhiteClockActive = !IsGameOver && ActiveColor == PieceColor.White;
         IsBlackClockActive = !IsGameOver && ActiveColor == PieceColor.Black;
+    }
+
+    private void UpdateThinkingSound()
+    {
+        if (IsGameOver || _thinkingPlayed) return;
+        if ((DateTime.UtcNow - _lastActionUtc).TotalSeconds < 20) return;
+        _thinkingPlayed = true;
+        if (IsMyTurn) _audioService.PlayThinking();   // Zadumalsa — мы задумались
+        else _audioService.PlayMockLaugh();           // single_laughter — соперник тупит
     }
 
     private static string FormatTime(TimeSpan t)

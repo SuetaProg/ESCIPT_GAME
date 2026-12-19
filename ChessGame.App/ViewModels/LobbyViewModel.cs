@@ -18,15 +18,6 @@ public sealed class LobbyViewModel : ViewModelBase
 
     private bool _isBusy;
     private string _statusMessage = " ";
-    private TimeControl _selectedTimeControl = TimeControl.None;
-
-    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
-
-    public TimeControl SelectedTimeControl
-    {
-        get => _selectedTimeControl;
-        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
-    }
 
     public LobbyViewModel(
         Func<Task> startLocalGame,

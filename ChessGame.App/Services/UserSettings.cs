@@ -22,7 +22,10 @@ public sealed class UserSettings
     public int Wins { get; set; }
     public int Losses { get; set; }
     public int Draws { get; set; }
-    
+
+    // Время
+    public int TimeControlMinutes { get; set; }
+
     public static IReadOnlyList<ScreenResolutionOption> AvailableResolutions { get; } =
     [
         new("950 × 650 ", 950, 650),

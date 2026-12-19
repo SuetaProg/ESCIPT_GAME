@@ -12,6 +12,14 @@ public interface IAudioService
     void PlayWin();
     void PlayLose();
     void PlayMenuClick();
+    void PlayRoleReveal();
+    void PlayCastling();
+    void PlayWow();
+    void PlayQueenLost();
+    void PlayRookLost();
+    void PlayThinking();
+    void PlayMockLaugh();
+    void PlayWaiting();
 
     void SetMusicEnabled(bool enabled);
     void SetEffectsEnabled(bool enabled);

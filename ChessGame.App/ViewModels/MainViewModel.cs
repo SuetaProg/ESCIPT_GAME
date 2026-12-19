@@ -30,8 +30,6 @@ public sealed class MainViewModel : ViewModelBase
     private ViewModelBase _currentViewModel;
     private CompositeDisposable? _lobbySubscriptions;
 
-    private TimeControl _pendingTimeControl = TimeControl.None;
-
     private string? _pendingOpponentNickname;
     private string? _pendingOpponentBio;
     private string? _pendingOpponentAvatarBase64;
@@ -84,7 +82,6 @@ public sealed class MainViewModel : ViewModelBase
     public Task StartLocalGameAsync()
     {
         ClearPendingOpponent();
-        _pendingTimeControl = Lobby.SelectedTimeControl;
         var session = new LocalGameSession();
         return StartGameSessionAsync(session);
     }
@@ -92,7 +89,6 @@ public sealed class MainViewModel : ViewModelBase
     public async Task StartGameSessionAsync(IGameSession session, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(session);
-        session.SetTimeControl(_pendingTimeControl);
         await session.StartAsync(cancellationToken);
 
         string? nickname = _pendingOpponentNickname;
@@ -138,7 +134,8 @@ public sealed class MainViewModel : ViewModelBase
             joinHandler,
             NavigateToLobby,
             _mainScheduler,
-            BuildLocalLobbyProfile);
+            BuildLocalLobbyProfile,
+            audioService: _audioService);
 
         var lobbySubs = new CompositeDisposable();
 
@@ -164,10 +161,6 @@ public sealed class MainViewModel : ViewModelBase
                     _pendingOpponentAvatarBase64 = invite.Invite.FromAvatarBase64;
                 }
             })
-            .DisposeWith(lobbySubs);
-
-        networkVm.WhenAnyValue(x => x.SelectedTimeControl)
-            .Subscribe(tc => _pendingTimeControl = tc)
             .DisposeWith(lobbySubs);
 
         _lobbySubscriptions = lobbySubs;

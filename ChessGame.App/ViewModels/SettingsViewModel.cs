@@ -7,6 +7,7 @@ using ChessGame.App.Services;
 using Microsoft.Win32;
 using ReactiveUI;
 using ChessGame.Core.Services.Audio;
+using ChessGame.Core.Services.GameModes;
 
 namespace ChessGame.App.ViewModels;
 
@@ -40,6 +41,14 @@ public sealed class SettingsViewModel : ViewModelBase
     private bool _effectsEnabled;
     private float _musicVolume;
     private float _effectsVolume;
+
+    private TimeControl _selectedTimeControl = TimeControl.None;
+    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
+    public TimeControl SelectedTimeControl
+    {
+        get => _selectedTimeControl;
+        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
+    }
 
     public bool MusicEnabled
     {
@@ -97,6 +106,8 @@ public sealed class SettingsViewModel : ViewModelBase
         _effectsEnabled = current.EffectsEnabled;
         _musicVolume = current.MusicVolume;
         _effectsVolume = current.EffectsVolume;
+        _selectedTimeControl = TimeControl.Available
+            .FirstOrDefault(t => t.Minutes == current.TimeControlMinutes) ?? TimeControl.None;
     }
 
     public IReadOnlyList<ScreenResolutionOption> Resolutions => UserSettings.AvailableResolutions;
@@ -192,7 +203,8 @@ public sealed class SettingsViewModel : ViewModelBase
             GamesPlayed = _gamesPlayed,
             Wins = _wins,
             Losses = _losses,
-            Draws = _draws
+            Draws = _draws,
+            TimeControlMinutes = _selectedTimeControl.Minutes
         };
 
         _settingsService.Save(updated);

@@ -275,7 +275,41 @@
                               DisplayMemberPath="Label"
                               Style="{StaticResource TexturedComboBoxStyle}"
                               Margin="0,0,0,24"/>
-
+					<!-- Партия -->
+					<TextBlock Text="Партия" Style="{StaticResource LobbyGoldTextStyle}"
+					           FontSize="18" Margin="0,0,0,12"/>
+					<TextBlock Text="Контроль времени" Style="{StaticResource LobbyGoldTextStyle}"
+					           Margin="0,0,0,4"/>
+					<ComboBox ItemsSource="{Binding TimeControls}"
+					          SelectedItem="{Binding SelectedTimeControl}"
+					          Style="{StaticResource TexturedComboBoxStyle}"
+					          Margin="0,0,0,24"/>
+					
+					<!-- Звук -->
+					<TextBlock Text="Звук" Style="{StaticResource LobbyGoldTextStyle}"
+					           FontSize="18" Margin="0,0,0,12"/>
+					<CheckBox Content="Фоновая музыка" IsChecked="{Binding MusicEnabled}"
+					          Foreground="{StaticResource GoldTextBrush}" FontWeight="SemiBold" Margin="0,0,0,8"/>
+					<CheckBox Content="Звуки событий" IsChecked="{Binding EffectsEnabled}"
+					          Foreground="{StaticResource GoldTextBrush}" FontWeight="SemiBold" Margin="0,0,0,12"/>
+					<TextBlock Text="Громкость музыки" Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
+					<Slider Minimum="0" Maximum="1" Value="{Binding MusicVolume}" Margin="0,0,0,12"/>
+					<TextBlock Text="Громкость звуков" Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
+					<Slider Minimum="0" Maximum="1" Value="{Binding EffectsVolume}" Margin="0,0,0,24"/>
+					
+					<!-- Статистика -->
+					<TextBlock Text="Статистика" Style="{StaticResource LobbyGoldTextStyle}"
+					           FontSize="18" Margin="0,0,0,12"/>
+					<StackPanel Margin="0,0,0,24">
+					    <TextBlock Text="{Binding GamesPlayed, StringFormat=Сыграно партий: {0}}"
+					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
+					    <TextBlock Text="{Binding Wins, StringFormat=Побед: {0}}"
+					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
+					    <TextBlock Text="{Binding Losses, StringFormat=Поражений: {0}}"
+					               Style="{StaticResource LobbyGoldTextStyle}" Margin="0,0,0,4"/>
+					    <TextBlock Text="{Binding Draws, StringFormat=Ничьих: {0}}"
+					               Style="{StaticResource LobbyGoldTextStyle}"/>
+					</StackPanel>
 					<!-- Кнопки -->
 					<StackPanel Orientation="Horizontal" Margin="0,0,0,12">
 						<Button Content="Сохранить"

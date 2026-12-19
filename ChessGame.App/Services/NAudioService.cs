@@ -34,6 +34,14 @@ public sealed class NAudioService : IAudioService, IDisposable
     public void PlayWin() => PlayEffect("win.mp3");
     public void PlayLose() => PlayEffect("crowd_laughter.mp3");
     public void PlayMenuClick() => PlayEffect("option_in_menu.mp3");
+    public void PlayRoleReveal() => PlayEffect("among-us-role-reveal-sound.mp3");
+    public void PlayCastling() => PlayEffect("hehehe.mp3");
+    public void PlayWow() => PlayEffect("omgwow.mp3");
+    public void PlayQueenLost() => PlayEffect("oh-my-god-my-shayla.mp3");
+    public void PlayRookLost() => PlayEffect("oh_my_god_meme.mp3");
+    public void PlayThinking() => PlayEffect("Zadumalsa.mp3");
+    public void PlayMockLaugh() => PlayEffect("single_laughter.mp3");
+    public void PlayWaiting() => PlayEffect("a-few-moments-later-sponge-bob-sfx-fun.mp3");
 
     public void SetMusicEnabled(bool enabled)
     {
