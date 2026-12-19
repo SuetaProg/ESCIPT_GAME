@@ -21,14 +21,6 @@ public sealed class LobbyPlayerItemViewModel : ViewModelBase
     private DateTime _lastSeenUtc;
     private BitmapImage? _avatarImage;
 
-    private TimeControl _selectedTimeControl = TimeControl.None;
-    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
-    public TimeControl SelectedTimeControl
-    {
-        get => _selectedTimeControl;
-        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
-    }
-
     public LobbyPlayerItemViewModel(LobbyPlayerProfile profile)
     {
         Profile = profile;
@@ -171,6 +163,14 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
     private LobbyPlayerItemViewModel? _selectedPlayer;
     private IncomingInviteViewModel? _incomingInvite;
     private CancellationTokenSource? _connectCts;
+
+    private TimeControl _selectedTimeControl = TimeControl.None;
+    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
+    public TimeControl SelectedTimeControl
+    {
+        get => _selectedTimeControl;
+        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
+    }
 
     public NetworkLobbyViewModel(
         Func<int, CancellationToken, Task>? hostNetworkGame = null,

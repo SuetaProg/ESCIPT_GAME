@@ -25,10 +25,16 @@ public sealed class SettingsViewModel : ViewModelBase
     private ScreenResolutionOption _selectedResolution;
     private string _statusMessage = string.Empty;
 
-    public int GamesPlayed { get; }
-    public int Wins { get; }
-    public int Losses { get; }
-    public int Draws { get; }
+    private readonly IAudioService? _audioService;
+    private readonly int _gamesPlayed;
+    private readonly int _wins;
+    private readonly int _losses;
+    private readonly int _draws;
+
+    public int GamesPlayed => _gamesPlayed;
+    public int Wins => _wins;
+    public int Losses => _losses;
+    public int Draws => _draws;
 
     private bool _musicEnabled;
     private bool _effectsEnabled;

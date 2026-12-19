@@ -216,6 +216,7 @@ public sealed class GameViewModel : ViewModelBase
 
         SyncBoardFromSession();
         FeedbackMessage = ActiveColorText;
+        _audioService.PlayGameStart();
     }
 
     public bool IsNetworkGame { get; }
@@ -403,6 +404,7 @@ public sealed class GameViewModel : ViewModelBase
             UpdateClockProperties();
             SyncBoardFromSession();
             FeedbackMessage = "Новая партия началась. Ход белых.";
+            _audioService.PlayGameStart();
         }
         finally
         {
@@ -579,7 +581,7 @@ public sealed class GameViewModel : ViewModelBase
 
         if (IsTerminalStatus(Status))
         {
-            _audioService.PlayGameOver();
+            PlayResultSound();
             FeedbackMessage = GameResultTitle;
             TryRecordResult();
         }
@@ -587,6 +589,11 @@ public sealed class GameViewModel : ViewModelBase
         {
             _audioService.PlayCheck();
             FeedbackMessage = $"Шах! {ActiveColorText}.";
+        }
+        else if (move.PromotionPiece is not null)
+        {
+            _audioService.PlayPromotion();
+            FeedbackMessage = ActiveColorText;
         }
         else if (wasCapture)
         {
@@ -734,7 +741,7 @@ public sealed class GameViewModel : ViewModelBase
         ClearSelection();
         SyncBoardFromSession();
         UpdateClockProperties();
-        _audioService.PlayGameOver();
+        PlayResultSound();
         MoveHistory.Add($"Время вышло: {(loser == PieceColor.White ? "белые" : "чёрные")} проиграли.");
         FeedbackMessage = BuildResultTitle(Status, ActiveColor, false, _session.LocalPlayerColor);
         TryRecordResult();
@@ -755,5 +762,19 @@ public sealed class GameViewModel : ViewModelBase
             _ => GameOutcome.Draw
         };
         try { _settingsService.RecordGameResult(outcome); } catch { }
+    }
+
+    private void PlayResultSound()
+    {
+        if (Status is GameStatus.Checkmate or GameStatus.Timeout &&
+            _session.LocalPlayerColor is PieceColor local)
+        {
+            if (ActiveColor.Opponent() == local) _audioService.PlayWin();
+            else _audioService.PlayLose();
+        }
+        else
+        {
+            _audioService.PlayGameOver(); // ничья, пат, локальная партия
+        }
     }
 }

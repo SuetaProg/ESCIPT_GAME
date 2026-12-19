@@ -4,8 +4,10 @@ using NAudio.Wave;
 
 namespace ChessGame.App.Services;
 
-public sealed class NAudioAudioService : IAudioService, IDisposable
+public sealed class NAudioService : IAudioService, IDisposable
 {
+    private static readonly string[] MusicCandidates = ["music.mp3", "beating_heart.mp3"];
+
     private readonly string _audioFolder;
     private readonly object _sync = new();
 
@@ -13,35 +15,35 @@ public sealed class NAudioAudioService : IAudioService, IDisposable
     private AudioFileReader? _musicReader;
     private LoopStream? _musicLoop;
 
-    private bool _musicEnabled;
     private bool _effectsEnabled = true;
     private float _musicVolume = 0.5f;
     private float _effectsVolume = 0.8f;
 
-    public NAudioAudioService(string? audioFolder = null)
+    public NAudioService(string? audioFolder = null)
     {
         _audioFolder = audioFolder ?? Path.Combine(AppContext.BaseDirectory, "Assets", "Audio");
     }
 
-    public void PlayMove() => PlayEffect("move.wav");
-    public void PlayCapture() => PlayEffect("capture.wav");
-    public void PlayCheck() => PlayEffect("check.wav");
-    public void PlayInvalidClick() => PlayEffect("invalid.wav");
-    public void PlayGameOver() => PlayEffect("game_over.wav");
+    public void PlayMove() => PlayEffect("piece_placing.mp3");
+    public void PlayCapture() => PlayEffect("piece_beating.mp3");
+    public void PlayCheck() => PlayEffect("chad_alert.mp3");
+    public void PlayInvalidClick() => PlayEffect("angry.mp3");
+    public void PlayGameOver() => PlayEffect("end_game.mp3");
+    public void PlayGameStart() => PlayEffect("start_game.mp3");
+    public void PlayPromotion() => PlayEffect("zamena_peschki.mp3");
+    public void PlayWin() => PlayEffect("win.mp3");
+    public void PlayLose() => PlayEffect("crowd_laughter.mp3");
+    public void PlayMenuClick() => PlayEffect("option_in_menu.mp3");
 
     public void SetMusicEnabled(bool enabled)
     {
         lock (_sync)
         {
-            _musicEnabled = enabled;
             if (enabled) StartMusicCore(); else StopMusicCore();
         }
     }
 
-    public void SetEffectsEnabled(bool enabled)
-    {
-        lock (_sync) _effectsEnabled = enabled;
-    }
+    public void SetEffectsEnabled(bool enabled) { lock (_sync) _effectsEnabled = enabled; }
 
     public void SetMusicVolume(float volume)
     {
@@ -52,16 +54,15 @@ public sealed class NAudioAudioService : IAudioService, IDisposable
         }
     }
 
-    public void SetEffectsVolume(float volume)
-    {
-        lock (_sync) _effectsVolume = Math.Clamp(volume, 0f, 1f);
-    }
+    public void SetEffectsVolume(float volume) { lock (_sync) _effectsVolume = Math.Clamp(volume, 0f, 1f); }
 
     private void StartMusicCore()
     {
         if (_musicOutput is not null) return;
-        string path = Path.Combine(_audioFolder, "music.mp3");
-        if (!File.Exists(path)) return;
+        string? path = MusicCandidates
+            .Select(f => Path.Combine(_audioFolder, f))
+            .FirstOrDefault(File.Exists);
+        if (path is null) return;
         try
         {
             _musicReader = new AudioFileReader(path);
@@ -70,10 +71,7 @@ public sealed class NAudioAudioService : IAudioService, IDisposable
             _musicOutput.Init(_musicLoop);
             _musicOutput.Play();
         }
-        catch
-        {
-            StopMusicCore();
-        }
+        catch { StopMusicCore(); }
     }
 
     private void StopMusicCore()
@@ -83,7 +81,7 @@ public sealed class NAudioAudioService : IAudioService, IDisposable
         _musicOutput = null;
         if (_musicLoop is not null)
         {
-            _musicLoop.Dispose(); //disposing и _musicReader внутри
+            _musicLoop.Dispose();
             _musicLoop = null;
             _musicReader = null;
         }
@@ -104,18 +102,14 @@ public sealed class NAudioAudioService : IAudioService, IDisposable
         if (!File.Exists(path)) return;
         try
         {
-            // Новый экземпляр на каждое воспроизведение — звуки могут накладываться
             var reader = new AudioFileReader(path) { Volume = volume };
             var output = new WaveOutEvent();
             output.PlaybackStopped += (_, _) => { output.Dispose(); reader.Dispose(); };
             output.Init(reader);
             output.Play();
         }
-        catch { /* звук не критичен для игры */ }
+        catch { }
     }
 
-    public void Dispose()
-    {
-        lock (_sync) StopMusicCore();
-    }
+    public void Dispose() { lock (_sync) StopMusicCore(); }
 }

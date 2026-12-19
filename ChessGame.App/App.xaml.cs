@@ -11,7 +11,7 @@ public partial class App : Application
 {
     private const int DefaultFullHdWidth = 1920;
     private const int DefaultFullHdHeight = 1080;
-    private NAudioAudioService? _audioService;
+    private NAudioService? _audioService;
 
     private MainViewModel? _mainViewModel;
 
@@ -53,7 +53,7 @@ public partial class App : Application
         Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory =
             (ip, port, ct) => Task.FromResult<IGameSession>(new NetworkSession(isHost: false, hostIp: ip, port: port));
 
-        _audioService = new NAudioAudioService();
+        _audioService = new NAudioService();
         _audioService.SetEffectsVolume(initialSettings.EffectsVolume);
         _audioService.SetMusicVolume(initialSettings.MusicVolume);
         _audioService.SetEffectsEnabled(initialSettings.EffectsEnabled);
