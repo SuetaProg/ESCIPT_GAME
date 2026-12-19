@@ -10,6 +10,21 @@ public sealed class UserSettings
 
     public int WindowWidth { get; set; } = 950;
     public int WindowHeight { get; set; } = 650;
+    
+    // Звук
+    public bool MusicEnabled { get; set; } = true;
+    public bool EffectsEnabled { get; set; } = true;
+    public float MusicVolume { get; set; } = 0.5f;
+    public float EffectsVolume { get; set; } = 0.8f;
+
+    // Статистика профиля
+    public int GamesPlayed { get; set; }
+    public int Wins { get; set; }
+    public int Losses { get; set; }
+    public int Draws { get; set; }
+
+    // Время
+    public int TimeControlMinutes { get; set; }
 
     public static IReadOnlyList<ScreenResolutionOption> AvailableResolutions { get; } =
     [

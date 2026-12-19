@@ -51,8 +51,9 @@ public sealed class MainViewModel : ViewModelBase
         _applyWindowSize = applyWindowSize;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
-        Lobby = new LobbyViewModel(StartLocalGameAsync,OpenNetworkLobby,OpenSettings,_mainScheduler,exitGame:
-            () => System.Windows.Application.Current?.Shutdown()).DisposeWith(Disposables);
+        Lobby = new LobbyViewModel(StartLocalGameAsync, OpenNetworkLobby, OpenSettings, _mainScheduler,
+            exitGame: () => System.Windows.Application.Current?.Shutdown(),
+            audioService: _audioService).DisposeWith(Disposables); ;
 
         _currentViewModel = Lobby;
 
@@ -102,7 +103,8 @@ public sealed class MainViewModel : ViewModelBase
             _mainScheduler,
             nickname,
             bio,
-            avatarBase64);
+            avatarBase64,
+            settingsService: _settingsService);
         SwitchTo(gameVm);
     }
 
@@ -132,7 +134,8 @@ public sealed class MainViewModel : ViewModelBase
             joinHandler,
             NavigateToLobby,
             _mainScheduler,
-            BuildLocalLobbyProfile);
+            BuildLocalLobbyProfile,
+            audioService: _audioService);
 
         var lobbySubs = new CompositeDisposable();
 
@@ -287,7 +290,8 @@ public sealed class MainViewModel : ViewModelBase
             _settingsService,
             _applyWindowSize,
             NavigateToLobby,
-            _mainScheduler);
+            _mainScheduler, 
+            _audioService);
         SwitchTo(settingsVm);
     }
 

@@ -32,7 +32,10 @@ public sealed class NetworkSession : IGameSession
     private readonly SemaphoreSlim _gate = new(1, 1);
     private readonly CancellationTokenSource _cts = new();
     private readonly SynchronizationContext? _ui;
-
+    
+    private TimeControl _timeControl = TimeControl.None;
+    private ChessClock? _clock;
+    
     private TcpListener? _listener;
     private TcpClient? _client;
     private StreamReader? _reader;
@@ -52,6 +55,10 @@ public sealed class NetworkSession : IGameSession
 
     public event EventHandler<Move>? MoveReceived;
     public event EventHandler<string>? ConnectionClosed;
+
+    public TimeSpan? WhiteRemaining => _clock?.WhiteRemaining;
+    public TimeSpan? BlackRemaining => _clock?.BlackRemaining;
+    public event EventHandler<PieceColor>? TimeExpired;
 
     private PieceColor SideToMove => _moveHistory.Count % 2 == 0
         ? PieceColor.White
@@ -73,6 +80,11 @@ public sealed class NetworkSession : IGameSession
     }
 
     // Методы
+    public void SetTimeControl(TimeControl timeControl) => _timeControl = timeControl;
+
+    private static bool IsTerminal(GameStatus s) =>
+        s is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw or GameStatus.Timeout;
+
     public async Task StartAsync(CancellationToken cancellationToken = default)
     {
         ObjectDisposedException.ThrowIf(_disposed, this);
@@ -103,6 +115,17 @@ public sealed class NetworkSession : IGameSession
             var stream = _client.GetStream();
             _reader = new StreamReader(stream, Encoding.UTF8);
             _writer = new StreamWriter(stream, Encoding.UTF8) { AutoFlush = true };
+            if (_isHost) {
+                await SendAsync(new HelloMessage { TimeControlMinutes = _timeControl.Minutes }, linkedCts.Token)
+                    .ConfigureAwait(false);
+            }
+            else
+            {
+                string? helloLine = await _reader.ReadLineAsync(linkedCts.Token).ConfigureAwait(false);
+                if (helloLine is not null && DeserializeMessage(helloLine) is HelloMessage hello)
+                    _timeControl = new TimeControl(hello.TimeControlMinutes);
+            }
+            RestartClock();
             _connected = true;
 
             CancellationToken loopToken = _cts.Token;
@@ -120,6 +143,45 @@ public sealed class NetworkSession : IGameSession
         }
     }
 
+    private void RestartClock()
+    {
+        _clock?.Dispose();
+        _clock = null;
+        if (_timeControl.IsEnabled)
+        {
+            _clock = new ChessClock(_timeControl.InitialTime);
+            _clock.FlagFell += OnFlagFell;
+            _clock.Start(PieceColor.White);
+        }
+    }
+
+    private void OnFlagFell(object? sender, PieceColor loser)
+    {
+        if (_disposed || IsTerminal(Status)) return;
+        _clock?.Pause();
+
+        // Флаг заявляет только владелец часов
+        if (loser != LocalPlayerColor) return;
+
+        Status = GameStatus.Timeout;
+        _ = Task.Run(async () =>
+        {
+            try { await SendAsync(new FlagMessage { Color = loser.ToString() }, CancellationToken.None)
+                .ConfigureAwait(false); }
+            catch { /* соединение уже закрыто */ }
+        });
+        Post(() => TimeExpired?.Invoke(this, loser));
+    }
+
+    private void ApplyRemoteFlag(FlagMessage msg)
+    {
+        if (_disposed || IsTerminal(Status)) return;
+        if (!Enum.TryParse<PieceColor>(msg.Color, out PieceColor loser)) return;
+        _clock?.Pause();
+        Status = GameStatus.Timeout;
+        Post(() => TimeExpired?.Invoke(this, loser));
+    }
+
     // Ходы
     public async Task<IReadOnlyList<Position>> GetLegalMovesAsync(
         Position from, CancellationToken cancellationToken = default)
@@ -129,7 +191,7 @@ public sealed class NetworkSession : IGameSession
         await _gate.WaitAsync(cancellationToken).ConfigureAwait(false);
         try
         {
-            if (Status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw)
+            if (IsTerminal(Status))
                 return Array.Empty<Position>();
 
             if (!IsMyTurn)
@@ -150,10 +212,18 @@ public sealed class NetworkSession : IGameSession
         {
             if (_writer is null) return false;
             if (!IsMyTurn) return false;
-            if (Status is GameStatus.Checkmate or GameStatus.Stalemate or GameStatus.Draw) return false;
+            if (IsTerminal(Status)) return false;
 
             var legal = _ruleEngine.GetLegalMoves(Board, move.From);
             if (!legal.Contains(move.To)) return false;
+
+            long? remainingMs = null;
+            if (_clock is not null && LocalPlayerColor is not null)
+            {
+                TimeSpan remaining = LocalPlayerColor == PieceColor.White
+                    ? _clock.WhiteRemaining : _clock.BlackRemaining;
+                remainingMs = (long)Math.Max(0, remaining.TotalMilliseconds);
+            }
 
             // Сначала отправляем; если TCP порвался, board не тронут
             await SendAsync(new MoveMessage
@@ -161,6 +231,7 @@ public sealed class NetworkSession : IGameSession
                 From = move.From.ToAlgebraic(),
                 To = move.To.ToAlgebraic(),
                 Promotion = move.PromotionPiece?.ToString(),
+                RemainingMs = remainingMs,
             }, cancellationToken).ConfigureAwait(false);
 
             // Теперь применяем локально
@@ -169,6 +240,7 @@ public sealed class NetworkSession : IGameSession
             LastMove = move;
             _moveHistory.Add(move);
             Status = _ruleEngine.GetGameStatus(Board);
+            _clock?.Switch();
             moved = true;
         }
         catch (Exception ex) when (ex is IOException or SocketException or ObjectDisposedException)
@@ -203,6 +275,9 @@ public sealed class NetworkSession : IGameSession
                     case MoveMessage m:
                         await ApplyRemoteMoveAsync(m, ct).ConfigureAwait(false);
                         break;
+                    case FlagMessage f:
+                        ApplyRemoteFlag(f);
+                        return;
                     case ResignMessage:
                         RaiseConnectionClosed("Соперник сдался");
                         return;
@@ -242,6 +317,12 @@ public sealed class NetworkSession : IGameSession
             LastMove = move;
             _moveHistory.Add(move);
             Status = _ruleEngine.GetGameStatus(Board);
+            if (_clock is not null && LocalPlayerColor is not null)
+            {
+                if (m.RemainingMs is long ms)
+                    _clock.SetRemaining(LocalPlayerColor.Value.Opponent(), TimeSpan.FromMilliseconds(ms));
+                _clock.Switch();
+            }
         }
         finally { _gate.Release(); }
 
@@ -263,6 +344,8 @@ public sealed class NetworkSession : IGameSession
         {
             "move" => JsonSerializer.Deserialize<MoveMessage>(line, JsonOpts),
             "resign" => JsonSerializer.Deserialize<ResignMessage>(line, JsonOpts),
+            "hello" => JsonSerializer.Deserialize<HelloMessage>(line, JsonOpts),
+            "flag" => JsonSerializer.Deserialize<FlagMessage>(line, JsonOpts),
             _ => null,
         };
     }
@@ -296,5 +379,6 @@ public sealed class NetworkSession : IGameSession
         try { _listener?.Stop(); } catch { }
         try { _cts.Dispose(); } catch { }
         try { _gate.Dispose(); } catch { }
+        try { _clock?.Dispose(); } catch { }
     }
 }

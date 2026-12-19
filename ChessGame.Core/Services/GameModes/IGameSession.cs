@@ -13,10 +13,16 @@ public interface IGameSession : IDisposable
 
     PieceColor? LocalPlayerColor { get; }
     bool IsMyTurn { get; }
-
+    
+    TimeSpan? WhiteRemaining { get; }
+    TimeSpan? BlackRemaining { get; }
+    // Аргумент — цвет стороны, проигравшей по времени
+    event EventHandler<PieceColor>? TimeExpired;
+    
     event EventHandler<Move>? MoveReceived;
     event EventHandler<string>? ConnectionClosed;
 
+    void SetTimeControl(TimeControl timeControl);
     Task StartAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<Position>> GetLegalMovesAsync(Position from, CancellationToken cancellationToken = default);
     Task<bool> TryMakeMoveAsync(Move move, CancellationToken cancellationToken = default);

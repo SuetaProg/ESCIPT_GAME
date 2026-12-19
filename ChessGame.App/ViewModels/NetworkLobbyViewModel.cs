@@ -7,6 +7,8 @@ using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
 using ChessGame.Core.Services.Network;
 using ReactiveUI;
+using ChessGame.Core.Services.GameModes;
+using ChessGame.Core.Services.Audio;
 
 namespace ChessGame.App.ViewModels;
 
@@ -163,17 +165,21 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
     private IncomingInviteViewModel? _incomingInvite;
     private CancellationTokenSource? _connectCts;
 
+    private readonly IAudioService? _audio;
+
     public NetworkLobbyViewModel(
         Func<int, CancellationToken, Task>? hostNetworkGame = null,
         Func<string, int, CancellationToken, Task>? joinNetworkGame = null,
         Action? navigateBack = null,
         IScheduler? mainScheduler = null,
-        Func<LobbyPlayerProfile>? localProfileProvider = null)
+        Func<LobbyPlayerProfile>? localProfileProvider = null,
+        IAudioService? audioService = null)
     {
         _hostNetworkGame = hostNetworkGame;
         _joinNetworkGame = joinNetworkGame;
         _navigateBack = navigateBack;
         _localProfileProvider = localProfileProvider;
+        _audio = audioService;
         _scheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
         ActivePlayers = new ObservableCollection<LobbyPlayerItemViewModel>();
@@ -478,6 +484,7 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
         _connectCts?.Dispose();
         _connectCts = new CancellationTokenSource();
         IsConnecting = true;
+        _audio?.PlayWaiting();
 
         try
         {
@@ -601,6 +608,7 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
         _connectCts?.Dispose();
         _connectCts = new CancellationTokenSource();
         IsConnecting = true;
+        _audio?.PlayWaiting();
         try
         {
             await action(_connectCts.Token);

@@ -3,6 +3,8 @@ using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using ReactiveUI;
+using ChessGame.Core.Services.GameModes;
+using ChessGame.Core.Services.Audio;
 
 namespace ChessGame.App.ViewModels;
 
@@ -12,6 +14,7 @@ public sealed class LobbyViewModel : ViewModelBase
     private readonly Action? _openNetworkLobby;
     private readonly Action? _openSettings;
     private readonly Action? _exitGame;
+    private readonly IAudioService? _audio;
 
     private bool _isBusy;
     private string _statusMessage = " ";
@@ -21,19 +24,21 @@ public sealed class LobbyViewModel : ViewModelBase
         Action? openNetworkLobby = null,
         Action? openSettings = null,
         IScheduler? mainScheduler = null,
-        Action? exitGame = null)
+        Action? exitGame = null,
+        IAudioService? audioService = null)
     {
         _startLocalGame = startLocalGame ?? throw new ArgumentNullException(nameof(startLocalGame));
         _openNetworkLobby = openNetworkLobby;
         _openSettings = openSettings;
         _exitGame = exitGame;
+        _audio = audioService;
 
         IScheduler scheduler = mainScheduler ?? RxApp.MainThreadScheduler;
         IObservable<bool> canStart = this.WhenAnyValue(x => x.IsBusy).Select(b => !b);
 
         StartLocalGameCommand = ReactiveCommand.CreateFromTask(StartLocalGameAsync, canStart, scheduler);
         OpenNetworkLobbyCommand = ReactiveCommand.Create(OpenNetworkLobbySafe, canStart, scheduler);
-        OpenSettingsCommand = ReactiveCommand.Create(() => _openSettings?.Invoke(), canStart, scheduler);
+        OpenSettingsCommand = ReactiveCommand.Create(OpenSettingsSafe, canStart, scheduler);
         ExitGameCommand = ReactiveCommand.Create(() => _exitGame?.Invoke(), canStart, scheduler);
 
         StartLocalGameCommand.ThrownExceptions
@@ -82,6 +87,13 @@ public sealed class LobbyViewModel : ViewModelBase
 
     private void OpenNetworkLobbySafe()
     {
+        _audio?.PlayMenuClick();
         _openNetworkLobby?.Invoke();
+    }
+
+    private void OpenSettingsSafe()
+    {
+        _audio?.PlayMenuClick();
+        _openSettings?.Invoke();
     }
 }

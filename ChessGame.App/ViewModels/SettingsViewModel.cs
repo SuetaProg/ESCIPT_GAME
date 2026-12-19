@@ -6,6 +6,8 @@ using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
 using Microsoft.Win32;
 using ReactiveUI;
+using ChessGame.Core.Services.Audio;
+using ChessGame.Core.Services.GameModes;
 
 namespace ChessGame.App.ViewModels;
 
@@ -24,11 +26,57 @@ public sealed class SettingsViewModel : ViewModelBase
     private ScreenResolutionOption _selectedResolution;
     private string _statusMessage = string.Empty;
 
+    private readonly IAudioService? _audioService;
+    private readonly int _gamesPlayed;
+    private readonly int _wins;
+    private readonly int _losses;
+    private readonly int _draws;
+
+    public int GamesPlayed => _gamesPlayed;
+    public int Wins => _wins;
+    public int Losses => _losses;
+    public int Draws => _draws;
+
+    private bool _musicEnabled;
+    private bool _effectsEnabled;
+    private float _musicVolume;
+    private float _effectsVolume;
+
+    private TimeControl _selectedTimeControl = TimeControl.None;
+    public IReadOnlyList<TimeControl> TimeControls => TimeControl.Available;
+    public TimeControl SelectedTimeControl
+    {
+        get => _selectedTimeControl;
+        set => this.RaiseAndSetIfChanged(ref _selectedTimeControl, value);
+    }
+
+    public bool MusicEnabled
+    {
+        get => _musicEnabled;
+        set { this.RaiseAndSetIfChanged(ref _musicEnabled, value); _audioService?.SetMusicEnabled(value); }
+    }
+    public bool EffectsEnabled
+    {
+        get => _effectsEnabled;
+        set { this.RaiseAndSetIfChanged(ref _effectsEnabled, value); _audioService?.SetEffectsEnabled(value); }
+    }
+    public float MusicVolume
+    {
+        get => _musicVolume;
+        set { this.RaiseAndSetIfChanged(ref _musicVolume, value); _audioService?.SetMusicVolume(value); }
+    }
+    public float EffectsVolume
+    {
+        get => _effectsVolume;
+        set { this.RaiseAndSetIfChanged(ref _effectsVolume, value); _audioService?.SetEffectsVolume(value); }
+    }
+
     public SettingsViewModel(
         SettingsService settingsService,
         Action<int, int>? applyWindowSize = null,
         Action? navigateBack = null,
-        IScheduler? mainScheduler = null)
+        IScheduler? mainScheduler = null,
+        IAudioService? audioService = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
         _applyWindowSize = applyWindowSize;
@@ -48,6 +96,18 @@ public sealed class SettingsViewModel : ViewModelBase
         ChooseAvatarCommand = ReactiveCommand.Create(ChooseAndCropAvatar, outputScheduler: scheduler);
         SaveCommand = ReactiveCommand.Create(SaveSettings, outputScheduler: scheduler);
         BackCommand = ReactiveCommand.Create(() => _navigateBack?.Invoke(), outputScheduler: scheduler);
+
+        _audioService = audioService;
+        _gamesPlayed = current.GamesPlayed;
+        _wins = current.Wins;
+        _losses = current.Losses;
+        _draws = current.Draws;
+        _musicEnabled = current.MusicEnabled;
+        _effectsEnabled = current.EffectsEnabled;
+        _musicVolume = current.MusicVolume;
+        _effectsVolume = current.EffectsVolume;
+        _selectedTimeControl = TimeControl.Available
+            .FirstOrDefault(t => t.Minutes == current.TimeControlMinutes) ?? TimeControl.None;
     }
 
     public IReadOnlyList<ScreenResolutionOption> Resolutions => UserSettings.AvailableResolutions;
@@ -135,7 +195,16 @@ public sealed class SettingsViewModel : ViewModelBase
             Bio = _bio ?? string.Empty,
             AvatarImagePath = _avatarImagePath,
             WindowWidth = _selectedResolution.Width,
-            WindowHeight = _selectedResolution.Height
+            WindowHeight = _selectedResolution.Height,
+            MusicEnabled = _musicEnabled,
+            EffectsEnabled = _effectsEnabled,
+            MusicVolume = _musicVolume,
+            EffectsVolume = _effectsVolume,
+            GamesPlayed = _gamesPlayed,
+            Wins = _wins,
+            Losses = _losses,
+            Draws = _draws,
+            TimeControlMinutes = _selectedTimeControl.Minutes
         };
 
         _settingsService.Save(updated);

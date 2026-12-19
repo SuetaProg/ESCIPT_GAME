@@ -401,13 +401,52 @@
                         <RowDefinition Height="Auto"/>
                     </Grid.RowDefinitions>
 
-                    <TextBlock Grid.Row="0"
-                               Text="{Binding TurnIndicatorText}"
-                               Style="{StaticResource GameGoldTextStyle}"
-                               FontSize="16"
-                               FontWeight="Bold"
-                               Margin="0,0,0,10"
-                               TextWrapping="Wrap"/>
+                        <StackPanel Grid.Row="0" Margin="0,0,0,10">
+                        <!-- Часы партии -->
+                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,8"
+                                    Visibility="{Binding IsClockVisible, Converter={StaticResource BoolToVis}}">
+                            <Border Padding="12,4" CornerRadius="6" BorderThickness="1.5"
+                                    BorderBrush="#8C682B" Background="#66120E0A" Margin="0,0,8,0">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsBlackClockActive}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FFE082"/>
+                                                <Setter Property="Background" Value="#55D49E43"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="Чёрные" FontSize="11" Foreground="#C9B08A" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding BlackTimeText}" FontFamily="Consolas" FontSize="22"
+                                               FontWeight="Bold" Foreground="#F7DF9C" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Padding="12,4" CornerRadius="6" BorderThickness="1.5"
+                                    BorderBrush="#8C682B" Background="#66120E0A">
+                                <Border.Style>
+                                    <Style TargetType="Border">
+                                        <Style.Triggers>
+                                            <DataTrigger Binding="{Binding IsWhiteClockActive}" Value="True">
+                                                <Setter Property="BorderBrush" Value="#FFE082"/>
+                                                <Setter Property="Background" Value="#55D49E43"/>
+                                            </DataTrigger>
+                                        </Style.Triggers>
+                                    </Style>
+                                </Border.Style>
+                                <StackPanel>
+                                    <TextBlock Text="Белые" FontSize="11" Foreground="#C9B08A" HorizontalAlignment="Center"/>
+                                    <TextBlock Text="{Binding WhiteTimeText}" FontFamily="Consolas" FontSize="22"
+                                               FontWeight="Bold" Foreground="#F7DF9C" HorizontalAlignment="Center"/>
+                                </StackPanel>
+                            </Border>
+                        </StackPanel>
+                    
+                        <TextBlock Text="{Binding TurnIndicatorText}"
+                                   Style="{StaticResource GameGoldTextStyle}"
+                                   FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+                    </StackPanel>
 
                     <TextBlock Grid.Row="1"
                                Text="{Binding GameStatusBanner}"

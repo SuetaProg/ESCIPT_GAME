@@ -66,6 +66,12 @@
 	  <Resource Include="Assets\Pieces\w_rook.png" />
 	</ItemGroup>
 
+	<ItemGroup>
+		<None Remove="Assets\Audio\**\*.*" />
+		<Content Include="Assets\Audio\**\*.*">
+			<CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+		</Content>
+	</ItemGroup>
 	
 	<PropertyGroup>
 		<OutputType>WinExe</OutputType>
