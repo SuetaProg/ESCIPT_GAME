@@ -22,6 +22,7 @@ public sealed class MainViewModel : ViewModelBase
 
     private readonly IAudioService _audioService;
     private readonly SettingsService _settingsService;
+    private readonly IFileDialogService _fileDialogService;
     private readonly Func<int, CancellationToken, Task<IGameSession>>? _hostSessionFactory;
     private readonly Func<string, int, CancellationToken, Task<IGameSession>>? _joinSessionFactory;
     private readonly Action<int, int>? _applyWindowSize;
@@ -46,18 +47,21 @@ public sealed class MainViewModel : ViewModelBase
         Func<string, int, CancellationToken, Task<IGameSession>>? joinSessionFactory = null,
         SettingsService? settingsService = null,
         Action<int, int>? applyWindowSize = null,
-        IScheduler? mainScheduler = null)
+        IScheduler? mainScheduler = null,
+        IFileDialogService? fileDialogService = null)
     {
         _audioService = audioService ?? throw new ArgumentNullException(nameof(audioService));
         _hostSessionFactory = hostSessionFactory;
         _joinSessionFactory = joinSessionFactory;
         _settingsService = settingsService ?? new SettingsService();
+        _fileDialogService = fileDialogService ?? new WpfFileDialogService();
         _applyWindowSize = applyWindowSize;
         _mainScheduler = mainScheduler ?? RxApp.MainThreadScheduler;
 
         Lobby = new LobbyViewModel(StartLocalGameAsync, OpenNetworkLobby, OpenSettings, _mainScheduler,
             exitGame: () => System.Windows.Application.Current?.Shutdown(),
-            audioService: _audioService).DisposeWith(Disposables);
+            audioService: _audioService,
+            startBotGame: StartBotGameAsync).DisposeWith(Disposables);
 
         _currentViewModel = Lobby;
 
@@ -87,6 +91,25 @@ public sealed class MainViewModel : ViewModelBase
     {
         ClearPendingOpponent();
         var session = new LocalGameSession();
+        try
+        {
+            var settings = _settingsService.Load();
+            session.SetTimeControl(new TimeControl(settings.TimeControlMinutes));
+        }
+        catch
+        {
+            session.SetTimeControl(TimeControl.None);
+        }
+        return StartGameSessionAsync(session);
+    }
+
+    public Task StartBotGameAsync()
+    {
+        ClearPendingOpponent();
+        _pendingOpponentNickname = "Бот (Lynx)";
+        _pendingOpponentBio = "Шахматный движок Lynx (.NET)";
+
+        var session = new BotGameSession();
         try
         {
             var settings = _settingsService.Load();
@@ -336,7 +359,8 @@ public sealed class MainViewModel : ViewModelBase
             _applyWindowSize,
             NavigateToLobby,
             _mainScheduler,
-            _audioService);
+            _audioService,
+            _fileDialogService);
         SwitchTo(settingsVm);
     }
 

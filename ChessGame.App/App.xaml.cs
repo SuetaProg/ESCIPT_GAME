@@ -22,23 +22,15 @@ public partial class App : Application
         var settingsService = new SettingsService();
         UserSettings initialSettings = settingsService.Load();
 
+        Rect workArea = SystemParameters.WorkArea;
+        int maxWidth = Math.Max(800, (int)Math.Floor(workArea.Width));
+        int maxHeight = Math.Max(600, (int)Math.Floor(workArea.Height));
+
         int startupWidth = initialSettings.WindowWidth > 0 ? initialSettings.WindowWidth : DefaultFullHdWidth;
         int startupHeight = initialSettings.WindowHeight > 0 ? initialSettings.WindowHeight : DefaultFullHdHeight;
 
-        bool resetToDefault = false;
-        if (startupWidth < DefaultFullHdWidth || startupHeight < DefaultFullHdHeight)
-        {
-            startupWidth = DefaultFullHdWidth;
-            startupHeight = DefaultFullHdHeight;
-            resetToDefault = true;
-        }
-
-        if (resetToDefault)
-        {
-            initialSettings.WindowWidth = startupWidth;
-            initialSettings.WindowHeight = startupHeight;
-            settingsService.Save(initialSettings);
-        }
+        startupWidth = Math.Min(startupWidth, maxWidth);
+        startupHeight = Math.Min(startupHeight, maxHeight);
 
         var mainWindow = new MainWindow
         {
@@ -82,10 +74,12 @@ public partial class App : Application
                 if (mainWindow.WindowState == WindowState.Maximized)
                     mainWindow.WindowState = WindowState.Normal;
 
-                mainWindow.Width = width;
-                mainWindow.Height = height;
+                Rect area = SystemParameters.WorkArea;
+                mainWindow.Width = Math.Min(width, Math.Max(800, area.Width));
+                mainWindow.Height = Math.Min(height, Math.Max(600, area.Height));
                 CenterWindowOnWorkArea(mainWindow);
-            });
+            },
+            fileDialogService: new WpfFileDialogService());
 
         mainWindow.DataContext = _mainViewModel;
         mainWindow.Show();

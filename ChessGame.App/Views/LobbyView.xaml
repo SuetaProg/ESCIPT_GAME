@@ -125,6 +125,9 @@
             <Button Content="Играть 1 на 1 (один ПК)"
                     Command="{Binding StartLocalGameCommand}"
                     Style="{StaticResource LobbyTexturedButtonStyle}"/>
+            <Button Content="Играть против бота"
+                    Command="{Binding StartBotGameCommand}"
+                    Style="{StaticResource LobbyTexturedButtonStyle}"/>
             <Button Content="Сетевая игра"
                     Command="{Binding OpenNetworkLobbyCommand}"
                     Style="{StaticResource LobbyTexturedButtonStyle}"/>

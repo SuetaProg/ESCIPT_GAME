@@ -19,6 +19,12 @@ public sealed record PieceMoveAnimationRequest(
     BitmapImage? PieceImage,
     bool WasCapture);
 
+public sealed record InvalidMoveAnimationRequest(
+    Position ClickedPosition,
+    Position? ShakePiecePosition,
+    BitmapImage? ShakePieceImage,
+    Position? CheckedKingPosition);
+
 public sealed class GameViewModel : ViewModelBase
 {
     private const string DefaultAvatarPackUri = "pack://application:,,,/ChessGame.App;component/Assets/default-avatar.png";
@@ -40,6 +46,7 @@ public sealed class GameViewModel : ViewModelBase
     private bool _isFlipped;
     private string _feedbackMessage = string.Empty;
     private PieceType _selectedPromotionPiece = PieceType.Queen;
+    private bool _showResultOverlay;
 
     // Время и статистика
     private readonly SettingsService? _settingsService;
@@ -66,8 +73,10 @@ public sealed class GameViewModel : ViewModelBase
     private readonly ObservableAsPropertyHelper<string> _gameStatusBanner;
     private readonly ObservableAsPropertyHelper<string> _gameResultTitle;
     private readonly ObservableAsPropertyHelper<string> _gameResultDescription;
+    private readonly ObservableAsPropertyHelper<string> _gameResultKind;
 
     public event Action<PieceMoveAnimationRequest>? MoveAnimationRequested;
+    public event Action<InvalidMoveAnimationRequest>? InvalidMoveAnimationRequested;
 
     public GameViewModel(
         IGameSession session,
@@ -134,6 +143,16 @@ public sealed class GameViewModel : ViewModelBase
             .ToProperty(this, x => x.GameResultDescription, scheduler: _mainScheduler)
             .DisposeWith(Disposables);
 
+        _gameResultKind = this.WhenAnyValue(x => x.Status, x => x.ActiveColor, x => x.IsConnectionLost)
+            .Select(t => BuildResultKind(t.Item1, t.Item2, t.Item3, _session.LocalPlayerColor))
+            .ToProperty(this, x => x.GameResultKind, scheduler: _mainScheduler)
+            .DisposeWith(Disposables);
+
+        this.WhenAnyValue(x => x.IsGameOver)
+            .ObserveOn(_mainScheduler)
+            .Subscribe(isOver => ShowResultOverlay = isOver)
+            .DisposeWith(Disposables);
+
         _turnIndicatorText = this.WhenAnyValue(
                 x => x.IsGameOver,
                 x => x.IsMyTurn,
@@ -184,6 +203,7 @@ public sealed class GameViewModel : ViewModelBase
         NewGameCommand = ReactiveCommand.CreateFromTask(StartNewGameAsync, canRestartLocal, _mainScheduler);
         FlipBoardCommand = ReactiveCommand.Create(FlipBoard, notBusy, _mainScheduler);
         BackToMenuCommand = ReactiveCommand.Create(() => _navigateToLobby?.Invoke(), outputScheduler: _mainScheduler);
+        DismissResultOverlayCommand = ReactiveCommand.Create(() => { ShowResultOverlay = false; }, outputScheduler: _mainScheduler);
 
         CellClickCommand.ThrownExceptions
             .Merge(NewGameCommand.ThrownExceptions)
@@ -297,6 +317,12 @@ public sealed class GameViewModel : ViewModelBase
         set => this.RaiseAndSetIfChanged(ref _selectedPromotionPiece, value);
     }
 
+    public bool ShowResultOverlay
+    {
+        get => _showResultOverlay;
+        private set => this.RaiseAndSetIfChanged(ref _showResultOverlay, value);
+    }
+
     public bool IsGameOver => _isGameOver.Value;
     public bool CanMakeMove => _canMakeMove.Value;
     public string ActiveColorText => _activeColorText.Value;
@@ -305,11 +331,13 @@ public sealed class GameViewModel : ViewModelBase
     public string GameStatusBanner => _gameStatusBanner.Value;
     public string GameResultTitle => _gameResultTitle.Value;
     public string GameResultDescription => _gameResultDescription.Value;
+    public string GameResultKind => _gameResultKind.Value;
 
     public ReactiveCommand<Position, Unit> CellClickCommand { get; }
     public ReactiveCommand<Unit, Unit> NewGameCommand { get; }
     public ReactiveCommand<Unit, Unit> FlipBoardCommand { get; }
     public ReactiveCommand<Unit, Unit> BackToMenuCommand { get; }
+    public ReactiveCommand<Unit, Unit> DismissResultOverlayCommand { get; }
 
     public void CompleteMoveAnimation(Position targetPos)
     {
@@ -446,7 +474,7 @@ public sealed class GameViewModel : ViewModelBase
 
         if (!IsMyTurn)
         {
-            _audioService.PlayInvalidClick();
+            TriggerInvalidMoveFeedback(pos);
             FeedbackMessage = "Сейчас ход соперника. Подождите.";
             return;
         }
@@ -466,12 +494,13 @@ public sealed class GameViewModel : ViewModelBase
 
         if (_currentLegalMoves.Contains(pos))
         {
-            var piece = _session.Board[SelectedCell.Position];
+            Position fromPos = SelectedCell.Position;
+            var piece = _session.Board[fromPos];
             PieceType? promotion = piece is Pawn && (pos.Row == 0 || pos.Row == 7)
                 ? SelectedPromotionPiece
                 : null;
 
-            var move = new Move(SelectedCell.Position, pos, promotion);
+            var move = new Move(fromPos, pos, promotion);
 
             IsBusy = true;
             bool moved;
@@ -486,8 +515,8 @@ public sealed class GameViewModel : ViewModelBase
 
             if (!moved)
             {
-                _audioService.PlayInvalidClick();
                 ClearSelection();
+                TriggerInvalidMoveFeedback(pos, fromPos);
                 FeedbackMessage = "Ход отклонён правилами игры.";
             }
 
@@ -502,8 +531,9 @@ public sealed class GameViewModel : ViewModelBase
             return;
         }
 
-        _audioService.PlayInvalidClick();
+        Position invalidFromPos = SelectedCell.Position;
         ClearSelection();
+        TriggerInvalidMoveFeedback(pos, invalidFromPos);
         FeedbackMessage = "Недопустимый ход для выбранной фигуры.";
     }
 
@@ -512,14 +542,14 @@ public sealed class GameViewModel : ViewModelBase
         Piece? piece = _session.Board[pos];
         if (piece is null)
         {
-            _audioService.PlayInvalidClick();
+            TriggerInvalidMoveFeedback(pos);
             FeedbackMessage = "Пустая клетка. Выберите фигуру.";
             return;
         }
 
         if (piece.Color != _session.Board.ActiveColor)
         {
-            _audioService.PlayInvalidClick();
+            TriggerInvalidMoveFeedback(pos);
             FeedbackMessage = $"Сейчас {_activeColorText.Value.ToLowerInvariant()}. Выберите свою фигуру.";
             return;
         }
@@ -537,7 +567,7 @@ public sealed class GameViewModel : ViewModelBase
 
         if (legalMoves.Count == 0)
         {
-            _audioService.PlayInvalidClick();
+            TriggerInvalidMoveFeedback(pos);
             FeedbackMessage = "У выбранной фигуры нет допустимых ходов.";
             return;
         }
@@ -566,6 +596,36 @@ public sealed class GameViewModel : ViewModelBase
         {
             cell.ClearHighlights();
         }
+    }
+
+    private void TriggerInvalidMoveFeedback(Position clickedPos, Position? shakePiecePos = null)
+    {
+        _audioService.PlayInvalidClick();
+
+        Action<InvalidMoveAnimationRequest>? handler = InvalidMoveAnimationRequested;
+        if (handler is null)
+            return;
+
+        Position candidateShakePos = shakePiecePos ?? clickedPos;
+        Position? actualShakePos = null;
+        BitmapImage? shakeImage = null;
+
+        if (_cellMap.TryGetValue(candidateShakePos, out CellViewModel? shakeCell) && shakeCell.PieceImage is not null)
+        {
+            actualShakePos = candidateShakePos;
+            shakeImage = shakeCell.PieceImage;
+            shakeCell.IsPieceHiddenForAnimation = true;
+        }
+
+        Position? checkedKingPos = Status == GameStatus.Check
+            ? _session.Board.FindKing(ActiveColor)
+            : null;
+
+        handler.Invoke(new InvalidMoveAnimationRequest(
+            clickedPos,
+            actualShakePos,
+            shakeImage,
+            checkedKingPos));
     }
 
     private void OnMoveApplied(Move move)
@@ -721,6 +781,28 @@ public sealed class GameViewModel : ViewModelBase
         };
     }
 
+    private static string BuildResultKind(
+        GameStatus status,
+        PieceColor activeColor,
+        bool isConnectionLost,
+        PieceColor? localPlayerColor)
+    {
+        if (isConnectionLost)
+            return "Draw";
+
+        if (status is GameStatus.Checkmate or GameStatus.Timeout)
+        {
+            if (localPlayerColor.HasValue)
+            {
+                return activeColor.Opponent() == localPlayerColor.Value ? "Victory" : "Defeat";
+            }
+
+            return "Victory";
+        }
+
+        return "Draw";
+    }
+
     private static string BuildResultDescription(
         GameStatus status,
         PieceColor activeColor,
@@ -816,15 +898,21 @@ public sealed class GameViewModel : ViewModelBase
 
     private void PlayResultSound()
     {
-        if (Status is GameStatus.Checkmate or GameStatus.Timeout &&
-            _session.LocalPlayerColor is PieceColor local)
+        if (Status is GameStatus.Checkmate or GameStatus.Timeout)
         {
-            if (ActiveColor.Opponent() == local) _audioService.PlayWin();
-            else _audioService.PlayLose();
+            if (_session.LocalPlayerColor is PieceColor local)
+            {
+                if (ActiveColor.Opponent() == local) _audioService.PlayWin();
+                else _audioService.PlayLose();
+            }
+            else
+            {
+                _audioService.PlayWin();
+            }
         }
         else
         {
-            _audioService.PlayGameOver(); // ничья, пат, локальная партия
+            _audioService.PlayGameOver();
         }
     }
 }

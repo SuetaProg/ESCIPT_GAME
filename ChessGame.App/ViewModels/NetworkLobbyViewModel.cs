@@ -1,4 +1,4 @@
-﻿using System.Collections.ObjectModel;
+using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Disposables;
@@ -476,21 +476,7 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
                             Port = invite.GamePort;
                         }
 
-                        _ = Task.Run(async () =>
-                        {
-                            try
-                            {
-                                await JoinNetworkGameAsync().ConfigureAwait(false);
-                            }
-                            catch (Exception ex)
-                            {
-                                _scheduler.Schedule(() =>
-                                {
-                                    IsConnecting = false;
-                                    StatusMessage = $"Ошибка подключения к партии: {ex.Message}";
-                                });
-                            }
-                        });
+                        _ = JoinAfterInviteAcceptedAsync();
                     });
                 }
                 else
@@ -553,11 +539,12 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
                 targetIp: target.Ip,
                 invite: invite,
                 timeout: InviteResponseTimeout,
-                ct: _connectCts.Token).ConfigureAwait(false);
+                ct: _connectCts.Token);
 
             if (reply is null)
             {
                 _connectCts.Cancel();
+                await ObserveCanceledTaskAsync(hostTask);
                 StatusMessage = $"Игрок {target.Nickname} не ответил на приглашение.";
                 return;
             }
@@ -565,12 +552,13 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
             if (!reply.Accepted)
             {
                 _connectCts.Cancel();
+                await ObserveCanceledTaskAsync(hostTask);
                 StatusMessage = $"{reply.ResponderNickname} отклонил приглашение.";
                 return;
             }
 
             StatusMessage = $"{reply.ResponderNickname} принял приглашение! Запуск партии...";
-            await hostTask.ConfigureAwait(false);
+            await hostTask;
         }
         catch (OperationCanceledException)
         {
@@ -581,6 +569,31 @@ public sealed class NetworkLobbyViewModel : ViewModelBase
             IsConnecting = false;
             _connectCts?.Dispose();
             _connectCts = null;
+        }
+    }
+
+    private async Task JoinAfterInviteAcceptedAsync()
+    {
+        try
+        {
+            await JoinNetworkGameAsync();
+        }
+        catch (Exception ex)
+        {
+            IsConnecting = false;
+            StatusMessage = $"Ошибка подключения к партии: {ex.Message}";
+        }
+    }
+
+    private static async Task ObserveCanceledTaskAsync(Task task)
+    {
+        try
+        {
+            await task;
+        }
+        catch
+        {
+            // Ожидаемая отмена/закрытие слушателя при отклонении или таймауте приглашения
         }
     }
 

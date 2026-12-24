@@ -157,61 +157,87 @@
                         <Grid x:Name="CellRoot" Background="Transparent" SnapsToDevicePixels="True">
                             <!-- Последний ход -->
                             <Border x:Name="LastMoveLayer"
-                                    Background="#45E6B84C"
+                                    Background="#5AE6B84C"
+                                    BorderBrush="#88F5CE6B"
+                                    BorderThickness="1.5"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
 
                             <!-- Выбранная клетка -->
                             <Border x:Name="SelectedLayer"
-                                    Background="#665AA9E6"
-                                    BorderBrush="#90CAF9"
-                                    BorderThickness="2"
+                                    Background="#754FC3F7"
+                                    BorderBrush="#FFE082"
+                                    BorderThickness="2.5"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
 
                             <!-- Шах королю -->
                             <Border x:Name="CheckLayer"
-                                    Background="#66E53935"
+                                    Background="#88E53935"
                                     BorderBrush="#FF5252"
-                                    BorderThickness="2.5"
+                                    BorderThickness="3"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
 
-                            <!-- Золотистая рамочка возможного хода -->
+                            <!-- Подсветка возможного хода (контрастная рамка + точка по центру) -->
                             <Border x:Name="LegalMoveGoldOutline"
-                                    Margin="3"
-                                    Background="#18F5CE6B"
+                                    Margin="2"
+                                    Background="#33F5CE6B"
                                     BorderBrush="{StaticResource GoldLegalMoveOutlineBrush}"
-                                    BorderThickness="2.5"
+                                    BorderThickness="2"
+                                    CornerRadius="4"
+                                    Opacity="0"
+                                    IsHitTestVisible="False"/>
+
+                            <Ellipse x:Name="LegalMoveDot"
+                                     Width="20"
+                                     Height="20"
+                                     Fill="#F2FFD54F"
+                                     Stroke="#DD1A1208"
+                                     StrokeThickness="2.5"
+                                     HorizontalAlignment="Center"
+                                     VerticalAlignment="Center"
+                                     Opacity="0"
+                                     IsHitTestVisible="False">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="#000000"
+                                                      BlurRadius="6"
+                                                      ShadowDepth="0"
+                                                      Opacity="0.85"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
+
+                            <!-- Подсветка клетки взятия фигуры -->
+                            <Border x:Name="CaptureCellLayer"
+                                    Background="#5AE53935"
+                                    BorderBrush="#FF5252"
+                                    BorderThickness="3"
                                     CornerRadius="3"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
 
-                            <!-- Подсветка клетки взятия фигуры -->
-                            <Border x:Name="CaptureCellLayer"
-                                    Background="#45E53935"
-                                    BorderBrush="#EF5350"
-                                    BorderThickness="2.5"
-                                    CornerRadius="2"
-                                    Opacity="0"
-                                    IsHitTestVisible="False"/>
-
-                            <!-- Угловой маркер взятия -->
+                            <!-- Контрастное кольцо взятия вокруг вражеской фигуры -->
                             <Ellipse x:Name="CaptureRing"
-                                     Width="46"
-                                     Height="46"
-                                     Stroke="#FF6B6B"
-                                     StrokeThickness="2.5"
-                                     StrokeDashArray="4 2"
+                                     Width="52"
+                                     Height="52"
+                                     Stroke="#FFFF4D4F"
+                                     StrokeThickness="3.5"
                                      Fill="Transparent"
                                      HorizontalAlignment="Center"
                                      VerticalAlignment="Center"
                                      Opacity="0"
-                                     IsHitTestVisible="False"/>
+                                     IsHitTestVisible="False">
+                                <Ellipse.Effect>
+                                    <DropShadowEffect Color="#000000"
+                                                      BlurRadius="5"
+                                                      ShadowDepth="0"
+                                                      Opacity="0.85"/>
+                                </Ellipse.Effect>
+                            </Ellipse>
 
                             <!-- Наведение курсора -->
                             <Border x:Name="HoverLayer"
-                                    Background="#22FFFFFF"
+                                    Background="#28FFFFFF"
                                     Opacity="0"
                                     IsHitTestVisible="False"/>
 
@@ -239,6 +265,7 @@
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsLegalMoveTarget}" Value="True">
                                 <Setter TargetName="LegalMoveGoldOutline" Property="Opacity" Value="1"/>
+                                <Setter TargetName="LegalMoveDot" Property="Opacity" Value="1"/>
                             </DataTrigger>
                             <DataTrigger Binding="{Binding IsCaptureTarget}" Value="True">
                                 <Setter TargetName="CaptureCellLayer" Property="Opacity" Value="1"/>
@@ -366,11 +393,46 @@
                                 </ItemsControl.ItemTemplate>
                             </ItemsControl>
 
-                            <!-- Слой плавного перемещения фигуры -->
+                            <!-- Слой плавного перемещения и анимации ошибки -->
                             <Canvas x:Name="AnimationCanvas"
                                     Width="480"
                                     Height="480"
                                     IsHitTestVisible="False">
+                                <!-- Вспышка и встряхивание клетки при неправильном ходе -->
+                                <Border x:Name="InvalidCellFlash"
+                                        Width="60"
+                                        Height="60"
+                                        Background="#99E53935"
+                                        BorderBrush="#FFFF5252"
+                                        BorderThickness="3"
+                                        Visibility="Collapsed">
+                                    <Border.RenderTransform>
+                                        <TranslateTransform x:Name="InvalidCellTranslateTransform" X="0" Y="0"/>
+                                    </Border.RenderTransform>
+                                </Border>
+
+                                <!-- Пульсация короля под шахом при попытке недопустимого хода -->
+                                <Border x:Name="InvalidKingFlash"
+                                        Width="60"
+                                        Height="60"
+                                        Background="#B8FF1744"
+                                        BorderBrush="#FFFF8A80"
+                                        BorderThickness="3.5"
+                                        Visibility="Collapsed"/>
+
+                                <!-- Встряхивание фигуры при недопустимом ходе (как на chess.com) -->
+                                <Image x:Name="AnimatedInvalidPieceImage"
+                                       Width="48"
+                                       Height="48"
+                                       Stretch="Uniform"
+                                       Visibility="Collapsed"
+                                       SnapsToDevicePixels="True"
+                                       UseLayoutRounding="True">
+                                    <Image.RenderTransform>
+                                        <TranslateTransform x:Name="InvalidPieceTranslateTransform" X="0" Y="0"/>
+                                    </Image.RenderTransform>
+                                </Image>
+
                                 <Image x:Name="AnimatedPieceImage"
                                        Width="48"
                                        Height="48"
@@ -446,6 +508,12 @@
                         <TextBlock Text="{Binding TurnIndicatorText}"
                                    Style="{StaticResource GameGoldTextStyle}"
                                    FontSize="16" FontWeight="Bold" TextWrapping="Wrap"/>
+
+                        <TextBlock Text="{Binding FeedbackMessage}"
+                                   Foreground="#D6BC7B"
+                                   FontSize="12.5"
+                                   Margin="0,4,0,0"
+                                   TextWrapping="Wrap"/>
                     </StackPanel>
 
                     <TextBlock Grid.Row="1"
@@ -467,6 +535,9 @@
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding Status}" Value="Draw">
+                                        <Setter Property="Visibility" Value="Visible"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding Status}" Value="Timeout">
                                         <Setter Property="Visibility" Value="Visible"/>
                                     </DataTrigger>
                                     <DataTrigger Binding="{Binding IsConnectionLost}" Value="True">
@@ -532,8 +603,9 @@
 
                     <ListBox Grid.Row="4"
                              ItemsSource="{Binding MoveHistory}"
+                             AlternationCount="2"
                              MinHeight="140"
-                             Background="#66120E0A"
+                             Background="#7A120E0A"
                              BorderBrush="#8C682B"
                              BorderThickness="1"
                              Foreground="#F7DF9C"
@@ -541,11 +613,15 @@
                              ScrollViewer.VerticalScrollBarVisibility="Auto">
                         <ListBox.ItemContainerStyle>
                             <Style TargetType="ListBoxItem">
-                                <Setter Property="Padding" Value="8,5"/>
+                                <Setter Property="Padding" Value="10,6"/>
                                 <Setter Property="Foreground" Value="#F7DF9C"/>
                                 <Setter Property="FontSize" Value="15"/>
+                                <Setter Property="FontWeight" Value="Medium"/>
                                 <Setter Property="Background" Value="Transparent"/>
                                 <Style.Triggers>
+                                    <Trigger Property="ItemsControl.AlternationIndex" Value="1">
+                                        <Setter Property="Background" Value="#1FFFFFFF"/>
+                                    </Trigger>
                                     <Trigger Property="IsMouseOver" Value="True">
                                         <Setter Property="Background" Value="#33F5CE6B"/>
                                     </Trigger>
@@ -573,6 +649,140 @@
                             Height="36"
                             HorizontalAlignment="Stretch"/>
                 </Grid>
+            </Border>
+        </Grid>
+
+        <!-- Полноэкранное окно результата партии (Победа / Поражение / Ничья) -->
+        <Grid Visibility="{Binding ShowResultOverlay, Converter={StaticResource BoolToVis}}"
+              Background="#D9090705">
+            <Border MaxWidth="620"
+                    MinWidth="460"
+                    Padding="44,38"
+                    CornerRadius="12"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    BorderThickness="2.5">
+                <Border.Style>
+                    <Style TargetType="Border">
+                        <Setter Property="Background">
+                            <Setter.Value>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="0,1">
+                                    <GradientStop Color="#F51E1811" Offset="0.0"/>
+                                    <GradientStop Color="#FA110D09" Offset="1.0"/>
+                                </LinearGradientBrush>
+                            </Setter.Value>
+                        </Setter>
+                        <Setter Property="BorderBrush" Value="#D49E43"/>
+                        <Setter Property="Effect">
+                            <Setter.Value>
+                                <DropShadowEffect Color="#000000" BlurRadius="32" ShadowDepth="0" Opacity="0.95"/>
+                            </Setter.Value>
+                        </Setter>
+                        <Style.Triggers>
+                            <DataTrigger Binding="{Binding GameResultKind}" Value="Victory">
+                                <Setter Property="BorderBrush" Value="#FFD54F"/>
+                            </DataTrigger>
+                            <DataTrigger Binding="{Binding GameResultKind}" Value="Defeat">
+                                <Setter Property="BorderBrush" Value="#EF5350"/>
+                            </DataTrigger>
+                        </Style.Triggers>
+                    </Style>
+                </Border.Style>
+
+                <StackPanel HorizontalAlignment="Center">
+                    <!-- Значок исхода -->
+                    <TextBlock FontSize="68"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,10"
+                               Effect="{StaticResource GoldLabelShadow}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Text" Value="½"/>
+                                <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding GameResultKind}" Value="Victory">
+                                        <Setter Property="Text" Value="♔"/>
+                                        <Setter Property="Foreground" Value="#FFD54F"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding GameResultKind}" Value="Defeat">
+                                        <Setter Property="Text" Value="✕"/>
+                                        <Setter Property="Foreground" Value="#FF6B6B"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Заголовок: Победа / Поражение / Ничья -->
+                    <TextBlock Text="{Binding GameResultTitle}"
+                               FontSize="40"
+                               FontWeight="Bold"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,12"
+                               Effect="{StaticResource GoldLabelShadow}">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{StaticResource GoldTextBrush}"/>
+                                <Style.Triggers>
+                                    <DataTrigger Binding="{Binding GameResultKind}" Value="Victory">
+                                        <Setter Property="Foreground" Value="#FFE082"/>
+                                    </DataTrigger>
+                                    <DataTrigger Binding="{Binding GameResultKind}" Value="Defeat">
+                                        <Setter Property="Foreground" Value="#FF8A80"/>
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+
+                    <!-- Описание результата -->
+                    <TextBlock Text="{Binding GameResultDescription}"
+                               Foreground="#E6CFA0"
+                               FontSize="17"
+                               TextAlignment="Center"
+                               TextWrapping="Wrap"
+                               MaxWidth="500"
+                               HorizontalAlignment="Center"
+                               Margin="0,0,0,28"/>
+
+                    <!-- Кнопки действий -->
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <Button Content="Новая игра"
+                                Command="{Binding NewGameCommand}"
+                                Width="180"
+                                Height="44"
+                                FontSize="15"
+                                Margin="0,0,12,0">
+                            <Button.Style>
+                                <Style TargetType="Button" BasedOn="{StaticResource GameTexturedButtonStyle}">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding IsNetworkGame}" Value="True">
+                                            <Setter Property="Visibility" Value="Collapsed"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Button.Style>
+                        </Button>
+
+                        <Button Content="Посмотреть доску"
+                                Command="{Binding DismissResultOverlayCommand}"
+                                Style="{StaticResource GameTexturedButtonStyle}"
+                                Width="180"
+                                Height="44"
+                                FontSize="15"
+                                Margin="0,0,12,0"/>
+
+                        <Button Content="В меню"
+                                Command="{Binding BackToMenuCommand}"
+                                Style="{StaticResource GameTexturedButtonStyle}"
+                                Width="150"
+                                Height="44"
+                                FontSize="15"/>
+                    </StackPanel>
+                </StackPanel>
             </Border>
         </Grid>
     </Grid>

@@ -1,10 +1,9 @@
-﻿using System.IO;
+using System.IO;
 using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using ChessGame.App.Services;
-using Microsoft.Win32;
 using ReactiveUI;
 using ChessGame.Core.Services.Audio;
 using ChessGame.Core.Services.GameModes;
@@ -16,6 +15,7 @@ public sealed class SettingsViewModel : ViewModelBase
     private const int AvatarSizePx = 256;
 
     private readonly SettingsService _settingsService;
+    private readonly IFileDialogService _fileDialogService;
     private readonly Action<int, int>? _applyWindowSize;
     private readonly Action? _navigateBack;
 
@@ -76,9 +76,11 @@ public sealed class SettingsViewModel : ViewModelBase
         Action<int, int>? applyWindowSize = null,
         Action? navigateBack = null,
         IScheduler? mainScheduler = null,
-        IAudioService? audioService = null)
+        IAudioService? audioService = null,
+        IFileDialogService? fileDialogService = null)
     {
         _settingsService = settingsService ?? throw new ArgumentNullException(nameof(settingsService));
+        _fileDialogService = fileDialogService ?? new WpfFileDialogService();
         _applyWindowSize = applyWindowSize;
         _navigateBack = navigateBack;
 
@@ -154,13 +156,8 @@ public sealed class SettingsViewModel : ViewModelBase
 
     private void ChooseAndCropAvatar()
     {
-        var dialog = new OpenFileDialog
-        {
-            Title = "Выберите изображение для профиля",
-            Filter = "Изображения (*.png;*.jpg;*.jpeg;*.bmp)|*.png;*.jpg;*.jpeg;*.bmp|Все файлы (*.*)|*.*"
-        };
-
-        if (dialog.ShowDialog() != true)
+        string? selectedFile = _fileDialogService.PickImageFile("Выберите изображение для профиля");
+        if (string.IsNullOrWhiteSpace(selectedFile))
             return;
 
         try
@@ -170,7 +167,7 @@ public sealed class SettingsViewModel : ViewModelBase
             if (!string.IsNullOrEmpty(dir))
                 Directory.CreateDirectory(dir);
 
-            BitmapSource croppedSquare = ScaleAndCropCenterSquare(dialog.FileName, AvatarSizePx);
+            BitmapSource croppedSquare = ScaleAndCropCenterSquare(selectedFile, AvatarSizePx);
             SavePng(croppedSquare, targetPath);
 
             AvatarImagePath = targetPath;
